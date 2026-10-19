@@ -37,6 +37,7 @@ export default function Reports() {
     <div className="stack">
       <div className="page-head">
         <div>
+          <div className="eyebrow">For managers & auditors</div>
           <h1>Reports</h1>
           <div className="muted small">
             Plain-language summary of the results for managers and auditors.{" "}

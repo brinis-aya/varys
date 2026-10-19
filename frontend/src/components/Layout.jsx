@@ -1,24 +1,28 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
-
-const ICONS = {
-  dashboard: "▦", devices: "🖥", evidence: "🧾", scans: "⟳", map: "🗺", reports: "✎", checks: "☑",
-  users: "👥", settings: "⚙",
-};
+import { useTheme } from "../theme";
+import CommandPalette from "./CommandPalette";
+import Icon, { LogoMark } from "./icons";
 
 export default function Layout({ children }) {
   const { user, isAdmin, signOut } = useAuth();
+  const [theme, toggleTheme] = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const link = (to, label, icon, end = false) => (
     <NavLink to={to} end={end} className={({ isActive }) => (isActive ? "active" : "")}>
-      <span aria-hidden="true">{ICONS[icon]}</span> {label}
+      <Icon name={icon} /> {label}
     </NavLink>
   );
   return (
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <img src="/favicon.svg" alt="" /> SentinelProof
+          <LogoMark />
+          <div>
+            SentinelProof
+            <small>evidence, not screenshots</small>
+          </div>
         </div>
         <nav className="nav">
           <div className="section">Monitor</div>
@@ -38,22 +42,44 @@ export default function Layout({ children }) {
             </>
           )}
         </nav>
+        <button className="kbd-hint" onClick={() => window.dispatchEvent(new Event("sp-open-palette"))}>
+          <span className="row" style={{ gap: 8 }}><Icon name="search" size={15} /> Jump to…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
         <div className="me">
-          <div>
-            <NavLink to="/account" style={{ color: "#fff" }}>{user?.username}</NavLink>{" "}
-            <span className="badge na">{user?.role}</span>
+          <div className="who">
+            <div className="avatar">{(user?.username || "?").slice(0, 1).toUpperCase()}</div>
+            <div style={{ minWidth: 0 }}>
+              <NavLink to="/account" style={{ color: "var(--text)", fontWeight: 600 }}>{user?.username}</NavLink>
+              <div className="small muted">{user?.role === "admin" ? "Administrator" : "Viewer (read only)"}</div>
+            </div>
           </div>
-          <button
-            onClick={async () => {
-              await signOut();
-              navigate("/login");
-            }}
-          >
-            Sign out
-          </button>
+          <div className="row">
+            <button className="icon" onClick={toggleTheme} title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              aria-label="Toggle theme">
+              <Icon name={theme === "dark" ? "sun" : "moon"} />
+            </button>
+            <button onClick={async () => { await signOut(); navigate("/login"); }}>
+              <span className="row" style={{ gap: 6, justifyContent: "center" }}><Icon name="logout" size={15} /> Sign out</span>
+            </button>
+          </div>
         </div>
       </aside>
-      <main className="main">{children}</main>
+      <main className="main fade-in" key={location.pathname}>{children}</main>
+      <CommandPalette />
+    </div>
+  );
+}
+
+/** Background for the login and setup screens: drifting glow orbs and a scan line. */
+export function AuthShell({ children }) {
+  useTheme();
+  return (
+    <div className="auth-screen">
+      <div className="scan-bg" />
+      <div className="orb" style={{ width: 420, height: 420, background: "var(--primary)", top: "-120px", right: "-80px" }} />
+      <div className="orb" style={{ width: 380, height: 380, background: "var(--violet)", bottom: "-140px", left: "-100px" }} />
+      {children}
     </div>
   );
 }

@@ -20,6 +20,43 @@ from app.services.scanner.risk_rules import SEVERITY_ORDER, device_risk_level, i
 
 router = APIRouter(prefix="/api", tags=["overview"])
 
+# How much a check weighs in the posture score: one critical failure hurts more than ten low ones.
+SEVERITY_WEIGHT = {"critical": 10, "high": 6, "medium": 3, "low": 1, "info": 0}
+
+
+def posture_score(latest: list[Evidence], checks: dict[int, Check]) -> dict:
+    """Severity-weighted share of passing checks (latest result per device and check)."""
+    total = passed = 0
+    for e in latest:
+        if e.result not in ("pass", "fail"):
+            continue
+        c = checks.get(e.check_ref_id)
+        w = SEVERITY_WEIGHT.get(c.severity if c else "medium", 3)
+        total += w
+        if e.result == "pass":
+            passed += w
+    if not total:
+        return {"score": None, "grade": None}
+    score = round(100 * passed / total)
+    grade = "A" if score >= 90 else "B" if score >= 80 else "C" if score >= 70 else "D" if score >= 60 else "F"
+    return {"score": score, "grade": grade}
+
+
+def daily_trend(db: Session, days: int = 14) -> list[dict]:
+    """Pass/fail counts of the evidence collected per day (UTC), last `days` days with data."""
+    day = func.substr(Evidence.collected_at, 1, 10)
+    rows = db.execute(
+        select(day, Evidence.result, func.count()).where(Evidence.result.in_(("pass", "fail")))
+        .group_by(day, Evidence.result).order_by(day.desc())
+    ).all()
+    by_day: dict[str, dict] = {}
+    for d, result, n in rows:
+        by_day.setdefault(d, {"date": d, "pass": 0, "fail": 0})[result] = n
+    out = sorted(by_day.values(), key=lambda r: r["date"])[-days:]
+    for r in out:
+        r["rate"] = round(100 * r["pass"] / max(1, r["pass"] + r["fail"]))
+    return out
+
 
 @router.get("/summary")
 def summary(_: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -60,6 +97,13 @@ def summary(_: User = Depends(get_current_user), db: Session = Depends(get_db)):
         "evidence_total": db.scalar(select(func.count()).select_from(Evidence)),
         "last_scan_at": last_finished,
         "last_runs": last_runs,
+        "posture": posture_score(latest, checks),
+        "trend": daily_trend(db),
+        "chain": [
+            {"id": e.public_id, "result": e.result, "check_id": e.check_id, "device": e.device_name,
+             "content_hash": e.content_hash, "prev_hash": e.prev_hash, "collected_at": e.collected_at}
+            for e in reversed(db.scalars(select(Evidence).order_by(Evidence.id.desc()).limit(14)).all())
+        ],
         "top_failures": [
             {**evidence_out(e).model_dump(),
              "severity": checks[e.check_ref_id].severity if e.check_ref_id in checks else None}

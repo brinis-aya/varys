@@ -29,6 +29,7 @@ export default function Account() {
 
   return (
     <div className="stack" style={{ maxWidth: 520 }}>
+      <div className="eyebrow">Profile</div>
       <h1>My account</h1>
       <div className="card">
         <div><strong>{user.username}</strong> · {user.role}</div>

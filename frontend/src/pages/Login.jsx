@@ -3,6 +3,8 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { ErrorBox } from "../components/ui";
+import { AuthShell } from "../components/Layout";
+import { LogoMark } from "../components/icons";
 
 export default function Login() {
   const { user, signIn } = useAuth();
@@ -29,11 +31,12 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-screen">
-      <form className="card auth-card form" onSubmit={submit}>
+    <AuthShell>
+      <form className="card accent auth-card form" onSubmit={submit}>
         <div className="brand">
-          <img src="/favicon.svg" alt="" width="28" /> SentinelProof
+          <LogoMark /> SentinelProof
         </div>
+        <p className="tagline">Timestamped, tamper-evident proof of every security check.</p>
         <h2>Sign in</h2>
         <label>
           Username
@@ -50,6 +53,6 @@ export default function Login() {
           {busy ? "Signing in…" : "Sign in"}
         </button>
       </form>
-    </div>
+    </AuthShell>
   );
 }

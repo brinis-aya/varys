@@ -156,6 +156,10 @@ def test_network_scan_creates_devices_and_evidence(client, admin_headers, monkey
     summary = client.get("/api/summary", headers=admin_headers).json()
     assert summary["devices"]["total"] == 2 and summary["checks"]["fail"] >= 2
     assert summary["top_failures"][0]["severity"] == "critical"
+    assert 0 <= summary["posture"]["score"] < 100 and summary["posture"]["grade"] in "ABCDF"
+    assert summary["trend"][-1]["fail"] >= 2
+    chain = summary["chain"]
+    assert all(chain[i]["prev_hash"] == chain[i - 1]["content_hash"] for i in range(1, len(chain)))
     assert client.get("/api/evidence/verify", headers=admin_headers).json()["valid"] is True
     m = client.get("/api/network/map", headers=admin_headers).json()
     assert m["subnets"][0]["subnet"] == "192.168.56.0/24"

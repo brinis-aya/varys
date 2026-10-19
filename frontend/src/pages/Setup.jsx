@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { ErrorBox } from "../components/ui";
+import { AuthShell } from "../components/Layout";
+import { LogoMark } from "../components/icons";
 
 // Scenario 1: first installation. Create the admin, then enter the network range.
 export default function Setup({ onDone }) {
@@ -50,14 +52,15 @@ export default function Setup({ onDone }) {
   }
 
   return (
-    <div className="auth-screen">
-      <div className="card auth-card">
+    <AuthShell>
+      <div className="card accent auth-card">
         <div className="brand">
-          <img src="/favicon.svg" alt="" width="28" /> SentinelProof
+          <LogoMark /> SentinelProof
         </div>
         {step === 1 ? (
           <form className="form" onSubmit={createAdmin}>
             <div>
+              <div className="eyebrow">Step 1 of 2 · first run</div>
               <h2>Create your admin account</h2>
               <p className="muted small">
                 No account exists yet. This screen works only once: it disappears after the first admin is created.
@@ -86,6 +89,7 @@ export default function Setup({ onDone }) {
         ) : (
           <form className="form" onSubmit={firstScan}>
             <div>
+              <div className="eyebrow">Step 2 of 2</div>
               <h2>Network to monitor</h2>
               <p className="muted small">
                 Enter the range of your network in CIDR notation. Scan only networks you own or are authorised to
@@ -106,6 +110,6 @@ export default function Setup({ onDone }) {
           </form>
         )}
       </div>
-    </div>
+    </AuthShell>
   );
 }

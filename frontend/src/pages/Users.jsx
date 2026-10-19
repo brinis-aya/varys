@@ -29,6 +29,7 @@ export default function Users() {
     <div className="stack">
       <div className="page-head">
         <div>
+          <div className="eyebrow">Administration</div>
           <h1>Users</h1>
           <div className="muted small">Admins manage everything; viewers (managers, auditors) can only read. No self-signup.</div>
         </div>

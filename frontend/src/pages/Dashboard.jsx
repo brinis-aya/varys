@@ -1,53 +1,99 @@
+import { useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useAuth } from "../auth";
-import { DriftBadge, Empty, ErrorBox, fmtDate, Loading, SeverityBadge, Stat, StatusBadge } from "../components/ui";
-import { useApi } from "../hooks";
+import HashArt from "../components/HashArt";
+import Icon from "../components/icons";
 import ScanButtons from "../components/ScanButtons";
+import { DriftBadge, Empty, ErrorBox, fmtDate, Loading, SeverityBadge, shortHash, Stat, StatusBadge } from "../components/ui";
+import { Gauge, Sparkline } from "../components/viz";
+import { useApi } from "../hooks";
 
-const COLORS = { pass: "#12a150", fail: "#d92d20", not_applicable: "#98a2b3", error: "#f79009" };
-const NAMES = { pass: "Passed", fail: "Failed", not_applicable: "Not applicable", error: "Error" };
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
 
-function ResultDonut({ counts }) {
-  const data = Object.entries(counts || {})
-    .filter(([, v]) => v > 0)
-    .map(([k, v]) => ({ key: k, name: NAMES[k], value: v }));
-  const total = data.reduce((a, b) => a + b.value, 0);
-  if (!total) return <Empty>No check results yet. Run a scan to collect evidence.</Empty>;
-  const passRate = Math.round(((counts.pass || 0) / total) * 100);
+function EvidenceChain({ chain, verify }) {
+  const navigate = useNavigate();
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth; // newest record in view
+  }, [chain]);
+  if (!chain?.length) return <Empty>No evidence yet. The first scan starts the chain.</Empty>;
   return (
-    <div style={{ position: "relative", height: 220 }}>
-      <ResponsiveContainer>
-        <PieChart>
-          <Pie data={data} dataKey="value" nameKey="name" innerRadius={62} outerRadius={92} paddingAngle={2}>
-            {data.map((d) => (
-              <Cell key={d.key} fill={COLORS[d.key]} />
-            ))}
-          </Pie>
-          <Tooltip />
-        </PieChart>
-      </ResponsiveContainer>
-      <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "1.8rem", fontWeight: 700 }}>{passRate}%</div>
-          <div className="small muted">passing</div>
-        </div>
+    <>
+      <div className="chain" ref={ref} aria-label="Latest evidence records, each linked to the previous one by its hash">
+        {chain.map((b, i) => (
+          <div key={b.id} style={{ display: "contents" }}>
+            {i > 0 && <span className="link" title="prev_hash = hash of the previous record" />}
+            <div className={`block ${b.result === "pass" ? "pass" : b.result === "fail" ? "fail" : "other"}`}
+              style={{ animationDelay: `${i * 40}ms` }} onClick={() => navigate(`/evidence/${b.id}`)}
+              title={`${b.check_id} on ${b.device}\n${b.content_hash}`}>
+              <div className="id">{b.id.replace("ev_", "#")}<span className="dot" /></div>
+              <HashArt hash={b.content_hash} size={30} />
+              <div>{shortHash(b.content_hash)}</div>
+            </div>
+          </div>
+        ))}
       </div>
+      <div className="row small muted">
+        {verify ? (
+          <span className={`seal ${verify.valid ? "ok" : "bad"}`}>
+            <Icon name={verify.valid ? "shield" : "alert"} />
+            {verify.valid ? `Chain intact · ${verify.total_records} records verified` : "Integrity problem detected"}
+          </span>
+        ) : <span className="spinner" style={{ width: 16, height: 16 }} />}
+        <span className="spacer" />
+        <span>Head <span className="mono">{shortHash(verify?.head_hash)}</span></span>
+      </div>
+    </>
+  );
+}
+
+function Trend({ trend }) {
+  if (!trend || trend.length < 2) {
+    return <div className="small muted" style={{ padding: "18px 0" }}>The pass-rate trend appears after scans on two different days.</div>;
+  }
+  const data = trend.map((t) => ({ ...t, day: t.date.slice(5) }));
+  return (
+    <div style={{ height: 120 }}>
+      <ResponsiveContainer>
+        <AreaChart data={data} margin={{ top: 6, right: 4, left: -28, bottom: 0 }}>
+          <defs>
+            <linearGradient id="trend-g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--primary)" stopOpacity="0.45" />
+              <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <XAxis dataKey="day" tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
+          <YAxis domain={[0, 100]} tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
+          <Tooltip contentStyle={{ background: "var(--panel-solid)", border: "1px solid var(--border-strong)", borderRadius: 10 }}
+            formatter={(v) => [`${v}%`, "pass rate"]} />
+          <Area type="monotone" dataKey="rate" stroke="var(--primary)" strokeWidth={2} fill="url(#trend-g)" />
+        </AreaChart>
+      </ResponsiveContainer>
     </div>
   );
 }
 
 export default function Dashboard() {
-  const { isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const { data, error, loading, reload } = useApi("/api/summary", { pollMs: 15000 });
+  const verify = useApi("/api/evidence/verify", { pollMs: 60000 });
 
   if (loading && !data) return <Loading />;
+  const trend = data?.trend || [];
+  const failSeries = trend.map((t) => t.fail);
+  const passSeries = trend.map((t) => t.pass);
+  const rateSeries = trend.map((t) => t.rate);
   return (
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>Security overview</h1>
+          <div className="eyebrow">Security posture · live</div>
+          <h1>{greeting()}, {user?.username}</h1>
           <div className="muted small">
             Last completed scan: {data?.last_scan_at ? fmtDate(data.last_scan_at) : "never"}
           </div>
@@ -57,43 +103,68 @@ export default function Dashboard() {
       <ErrorBox error={error} onRetry={reload} />
       {data && (
         <>
+          <div className="grid hero">
+            <div className="card accent" style={{ display: "grid", placeItems: "center", gap: 6 }}>
+              <div className="eyebrow" style={{ justifySelf: "start" }}>Posture score</div>
+              <Gauge score={data.posture.score} grade={data.posture.grade} />
+              <div className="small muted" style={{ textAlign: "center", maxWidth: 280 }}>
+                Share of passing checks, weighted by severity: one critical failure weighs as much as ten low ones.
+              </div>
+            </div>
+            <div className="card accent stack" style={{ gap: 12 }}>
+              <div className="row">
+                <div>
+                  <div className="eyebrow">Evidence chain</div>
+                  <h2 style={{ margin: "4px 0 0" }}>Every check, sealed and linked</h2>
+                </div>
+                <span className="spacer" />
+                <Link to="/evidence" className="small">Open the evidence log →</Link>
+              </div>
+              <EvidenceChain chain={data.chain} verify={verify.data} />
+              <div>
+                <div className="eyebrow" style={{ marginBottom: 4 }}>Pass rate per day</div>
+                <Trend trend={trend} />
+              </div>
+            </div>
+          </div>
+
           <div className="grid stats">
             <Stat label="Devices" value={data.devices.total}
               sub={`${data.devices.up} online · ${data.devices.wazuh_agents} Wazuh agents`} />
-            <Stat label="Devices at risk" value={data.devices.at_risk} tone={data.devices.at_risk ? "fail" : undefined}
+            <Stat label="At risk" value={data.devices.at_risk} tone={data.devices.at_risk ? "fail" : undefined}
               sub={`${data.risky_ports} high-risk open ports`} />
-            <Stat label="Checks passed" value={data.checks.pass} tone="pass" />
-            <Stat label="Checks failed" value={data.checks.fail} tone={data.checks.fail ? "fail" : undefined}
-              sub={<Link to="/evidence?result=fail">See failed evidence →</Link>} />
-            <Stat label="Evidence records" value={data.evidence_total} sub="hashed and chained" />
+            <div className="card stat">
+              <div className="label">Checks passed</div>
+              <div className="value" style={{ color: "var(--pass)" }}>{data.checks.pass}</div>
+              <div className="sub">pass rate {rateSeries.at(-1) ?? "—"}% today</div>
+              <Sparkline values={passSeries} color="var(--pass)" />
+            </div>
+            <div className="card stat">
+              <div className="label">Checks failed</div>
+              <div className="value" style={{ color: data.checks.fail ? "var(--fail)" : undefined }}>{data.checks.fail}</div>
+              <div className="sub"><Link to="/evidence?result=fail">See failed evidence →</Link></div>
+              <Sparkline values={failSeries} color="var(--fail)" />
+            </div>
+            <Stat label="Evidence records" value={data.evidence_total} sub="hashed · chained · immutable" />
           </div>
 
           <div className="grid two">
             <div className="card">
-              <h2>Latest result of every check</h2>
-              <ResultDonut counts={data.checks} />
-              <div className="row small muted" style={{ justifyContent: "center" }}>
-                <span>Network: {data.by_source.network?.pass || 0} pass / {data.by_source.network?.fail || 0} fail</span>
-                <span>·</span>
-                <span>Servers (Wazuh): {data.by_source.wazuh_sca?.pass || 0} pass / {data.by_source.wazuh_sca?.fail || 0} fail</span>
-              </div>
-            </div>
-            <div className="card">
               <h2>Most urgent failed checks</h2>
               {data.top_failures.length === 0 ? (
-                <Empty>No failed checks. 🎉</Empty>
+                <Empty><div className="empty-icon">🛡</div>No failed checks. Everything passes.</Empty>
               ) : (
                 <div className="table-wrap">
                   <table>
                     <tbody>
                       {data.top_failures.map((f) => (
                         <tr key={f.id} className="clickable" onClick={() => navigate(`/evidence/${f.id}`)}>
-                          <td><SeverityBadge severity={f.severity} /></td>
+                          <td style={{ width: 90 }}><SeverityBadge severity={f.severity} /></td>
                           <td>
                             <div>{f.title}</div>
-                            <div className="small muted">{f.check_id}</div>
+                            <div className="small muted mono">{f.check_id}</div>
                           </td>
-                          <td>
+                          <td style={{ textAlign: "right" }}>
                             <Link to={`/devices/${f.device_id}`} onClick={(e) => e.stopPropagation()}>
                               {f.device_name || f.device_ip}
                             </Link>
@@ -105,48 +176,46 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
-          </div>
-
-          <div className="grid two">
-            <div className="card">
-              <h2>Recent changes (drift)</h2>
-              {data.recent_drift.length === 0 ? (
-                <Empty>No pass/fail change detected yet.</Empty>
-              ) : (
+            <div className="stack">
+              <div className="card">
+                <h2>Recent changes (drift)</h2>
+                {data.recent_drift.length === 0 ? (
+                  <Empty>No pass/fail change detected yet.</Empty>
+                ) : (
+                  <table>
+                    <tbody>
+                      {data.recent_drift.map((e) => (
+                        <tr key={e.id} className="clickable" onClick={() => navigate(`/evidence/${e.id}`)}>
+                          <td><DriftBadge drift={e.drift} /></td>
+                          <td>{e.title}<div className="small muted">{e.device_name || e.device_ip}</div></td>
+                          <td className="small muted">{fmtDate(e.collected_at)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+              <div className="card">
+                <h2>Latest runs</h2>
                 <table>
                   <tbody>
-                    {data.recent_drift.map((e) => (
-                      <tr key={e.id} className="clickable" onClick={() => navigate(`/evidence/${e.id}`)}>
-                        <td><DriftBadge drift={e.drift} /></td>
-                        <td>{e.title}<div className="small muted">{e.device_name || e.device_ip}</div></td>
-                        <td className="small muted">{fmtDate(e.collected_at)}</td>
-                      </tr>
-                    ))}
+                    {["network", "wazuh"].map((k) => {
+                      const r = data.last_runs[k];
+                      return (
+                        <tr key={k}>
+                          <td>{k === "wazuh" ? "Server checks (Wazuh)" : "Network scan"}</td>
+                          <td>{r ? <RunStatus status={r.status} /> : <span className="muted">never run</span>}</td>
+                          <td className="small muted">{r ? fmtDate(r.finished_at || r.started_at) : ""}</td>
+                          <td className="small">
+                            {r?.summary ? `${r.summary.passed} pass · ${r.summary.failed} fail`
+                              : r?.error ? <span style={{ color: "var(--fail)" }}>{r.error.slice(0, 60)}</span> : ""}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
-              )}
-            </div>
-            <div className="card">
-              <h2>Latest runs</h2>
-              <table>
-                <tbody>
-                  {["network", "wazuh"].map((k) => {
-                    const r = data.last_runs[k];
-                    return (
-                      <tr key={k}>
-                        <td style={{ textTransform: "capitalize" }}>{k === "wazuh" ? "Server checks (Wazuh)" : "Network scan"}</td>
-                        <td>{r ? <RunStatus status={r.status} /> : <span className="muted">never run</span>}</td>
-                        <td className="small muted">{r ? fmtDate(r.finished_at || r.started_at) : ""}</td>
-                        <td className="small">
-                          {r?.summary ? `${r.summary.passed} pass · ${r.summary.failed} fail` : r?.error ? <span style={{ color: "var(--fail)" }}>{r.error.slice(0, 60)}</span> : ""}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              <div style={{ marginTop: 10 }}>
-                <Link to="/scans">All scan runs →</Link>
+                <div style={{ marginTop: 10 }}><Link to="/scans" className="small">All scan runs →</Link></div>
               </div>
             </div>
           </div>
@@ -158,12 +227,7 @@ export default function Dashboard() {
 
 export function RunStatus({ status }) {
   const cls = { finished: "pass", failed: "fail", running: "warn", queued: "na" }[status] || "na";
-  return (
-    <span className={`badge ${cls}`}>
-      {status === "running" && <span className="spinner" style={{ width: 10, height: 10, borderWidth: 2 }} />} {status}
-    </span>
-  );
+  return <span className={`badge ${cls}`}>{status}</span>;
 }
 
-// re-export for other pages
 export { StatusBadge };

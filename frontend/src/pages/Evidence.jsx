@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, download } from "../api";
+import HashArt from "../components/HashArt";
 import { DriftBadge, Empty, ErrorBox, Loading, Pagination, shortHash, StatusBadge } from "../components/ui";
 import { useApi } from "../hooks";
 
@@ -12,12 +13,13 @@ export function EvidenceTable({ items }) {
       <table>
         <thead>
           <tr>
-            <th>ID</th><th>Collected (UTC)</th><th>Device</th><th>Check</th><th>Result</th><th>Change</th><th>Hash</th>
+            <th></th><th>ID</th><th>Collected (UTC)</th><th>Device</th><th>Check</th><th>Result</th><th>Change</th><th>Hash</th>
           </tr>
         </thead>
         <tbody>
           {items.map((e) => (
             <tr key={e.id} className="clickable" onClick={() => navigate(`/evidence/${e.id}`)}>
+              <td style={{ width: 34 }}><HashArt hash={e.content_hash} size={26} /></td>
               <td className="mono">{e.id}</td>
               <td className="small">{e.collected_at.replace("T", " ").replace("Z", "")}</td>
               <td>{e.device_name || e.device_ip}<div className="small muted mono">{e.device_ip}</div></td>
@@ -90,6 +92,7 @@ export default function Evidence() {
     <div className="stack">
       <div className="page-head">
         <div>
+          <div className="eyebrow">Immutable · hashed · chained</div>
           <h1>Evidence log</h1>
           <div className="muted small">
             Every check leaves one immutable, timestamped record with a SHA-256 hash chained to the previous record.

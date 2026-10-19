@@ -49,6 +49,7 @@ export default function Scans() {
     <div className="stack">
       <div className="page-head">
         <div>
+          <div className="eyebrow">Operations</div>
           <h1>Scans</h1>
           <div className="muted small">
             Network scans and Wazuh collections run in the background; this page refreshes automatically.

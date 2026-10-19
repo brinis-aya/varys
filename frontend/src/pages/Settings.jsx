@@ -247,6 +247,7 @@ export default function Settings() {
     <div className="stack">
       <div className="page-head">
         <div>
+          <div className="eyebrow">Administration</div>
           <h1>Settings</h1>
           <div className="muted small">Secrets are stored on this server only and are never shown again after saving.</div>
         </div>

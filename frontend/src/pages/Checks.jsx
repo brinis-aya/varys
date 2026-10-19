@@ -19,6 +19,7 @@ export default function Checks() {
     <div className="stack">
       <div className="page-head">
         <div>
+          <div className="eyebrow">Mapped to CIS</div>
           <h1>Check catalogue</h1>
           <div className="muted small">What SentinelProof verifies, and the standard control each check maps to.</div>
         </div>

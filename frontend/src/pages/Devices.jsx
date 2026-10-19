@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Icon from "../components/icons";
 import { DeviceStatus, Empty, ErrorBox, fmtDate, Loading, SeverityBadge } from "../components/ui";
+import { RiskRing } from "../components/viz";
 import { useApi } from "../hooks";
 
 export function DeviceTable({ devices }) {
@@ -52,11 +54,45 @@ export function DeviceTable({ devices }) {
   );
 }
 
+function DeviceCards({ devices }) {
+  const navigate = useNavigate();
+  if (!devices.length) return <Empty>No devices found yet. Start a network scan or a Wazuh collection.</Empty>;
+  return (
+    <div className="device-grid">
+      {devices.map((d) => (
+        <div key={d.id} className="card device-card" onClick={() => navigate(`/devices/${d.id}`)}>
+          <div className="top">
+            <RiskRing passed={d.passed} failed={d.failed} risk={d.status === "up" ? d.risk_level : "info"} />
+            <div style={{ minWidth: 0 }}>
+              <div className="name">{d.wazuh_agent_name || d.hostname || d.ip}</div>
+              <div className="mono small muted">{d.ip}</div>
+            </div>
+          </div>
+          <div className="row" style={{ marginTop: 14 }}>
+            <DeviceStatus status={d.status} />
+            <SeverityBadge severity={d.risk_level} />
+            {d.wazuh_agent_id && <span className="badge na">Wazuh</span>}
+          </div>
+          <div className="row small" style={{ marginTop: 12, justifyContent: "space-between" }}>
+            <span className="muted" style={{ textTransform: "capitalize" }}>{d.type}{d.os ? ` · ${d.os}` : ""}</span>
+          </div>
+          <div className="row small" style={{ marginTop: 6 }}>
+            <span style={{ color: "var(--pass)" }}>{d.passed} passed</span>
+            <span style={{ color: d.failed ? "var(--fail)" : "var(--muted)" }}>{d.failed} failed</span>
+            <span className="muted">{d.open_ports} open ports</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Devices() {
   const { data, error, loading, reload } = useApi("/api/devices", { pollMs: 20000 });
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [onlyFailing, setOnlyFailing] = useState(false);
+  const [view, setView] = useState("cards");
 
   const filtered = useMemo(() => {
     const term = q.toLowerCase();
@@ -72,6 +108,7 @@ export default function Devices() {
     <div className="stack">
       <div className="page-head">
         <div>
+          <div className="eyebrow">Inventory</div>
           <h1>Devices</h1>
           <div className="muted small">Everything found on the network and every Wazuh agent.</div>
         </div>
@@ -87,9 +124,14 @@ export default function Devices() {
           <label className="check">
             <input type="checkbox" checked={onlyFailing} onChange={(e) => setOnlyFailing(e.target.checked)} /> Only with failed checks
           </label>
+          <span className="spacer" />
+          <div className="seg" role="group" aria-label="View">
+            <button className={view === "cards" ? "active" : ""} onClick={() => setView("cards")} title="Cards"><Icon name="grid" size={16} /></button>
+            <button className={view === "table" ? "active" : ""} onClick={() => setView("table")} title="Table"><Icon name="list" size={16} /></button>
+          </div>
         </div>
         <ErrorBox error={error} onRetry={reload} />
-        {loading && !data ? <Loading /> : <DeviceTable devices={filtered} />}
+        {loading && !data ? <Loading /> : view === "cards" ? <DeviceCards devices={filtered} /> : <DeviceTable devices={filtered} />}
       </div>
     </div>
   );
