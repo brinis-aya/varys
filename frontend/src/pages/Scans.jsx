@@ -22,6 +22,7 @@ function Summary({ run }) {
         {s.hosts_up} hosts up · {s.open_ports} open ports · {s.passed} pass / {s.failed} fail
         {s.regressions > 0 && <strong style={{ color: "var(--fail)" }}> · {s.regressions} regression(s)</strong>}
         <span className="muted"> · {s.engine}</span>
+        {s.note && <div className="small" style={{ color: "var(--warn)" }}>{s.note}</div>}
       </span>
     );
   return (

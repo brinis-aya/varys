@@ -190,6 +190,7 @@ def _network_job(run_id: int) -> None:
             run = db.get(ScanRun, run_id)
             _finish(db, run, {
                 "engine": raw["engine"],
+                "note": raw.get("note"),
                 "hosts_up": len(hosts),
                 "hosts_down": went_down,
                 "open_ports": total_ports,

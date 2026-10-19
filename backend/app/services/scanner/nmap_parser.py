@@ -23,6 +23,7 @@ class HostInfo:
     hostname: str | None = None
     os: str | None = None
     status: str = "up"
+    reason: str | None = None  # why nmap thinks the host is up: arp-response, echo-reply, reset, syn-ack...
     ports: list[PortInfo] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -57,7 +58,8 @@ def parse_nmap_xml(xml_text: str) -> list[HostInfo]:
         osm = h.find("os/osmatch")
         if osm is not None:
             os_name = osm.get("name")
-        info = HostInfo(ip=ip, mac=mac, vendor=vendor, hostname=hostname, os=os_name)
+        info = HostInfo(ip=ip, mac=mac, vendor=vendor, hostname=hostname, os=os_name,
+                        reason=status.get("reason") if status is not None else None)
         for p in h.findall("ports/port"):
             st = p.find("state")
             state = st.get("state") if st is not None else "unknown"

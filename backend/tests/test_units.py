@@ -94,6 +94,27 @@ def test_parse_nmap_xml():
     assert hosts[0].hostname == "linux-good.lab"
 
 
+def test_nat_phantoms_dropped():
+    import ipaddress
+    from app.services.scanner.nmap_parser import HostInfo
+    from app.services.scanner.nmap_runner import drop_nat_phantoms
+    net = ipaddress.ip_network("192.168.56.0/24")
+    hosts = [HostInfo(ip=str(ip), reason="reset") for ip in net] + [HostInfo(ip="192.168.56.1", reason="arp-response")]
+    kept, note = drop_nat_phantoms(hosts, net, lambda ips: {"192.168.56.20"})
+    assert {h.ip for h in kept} == {"192.168.56.1", "192.168.56.20"}
+    assert "phantom" in note
+
+
+def test_real_hosts_with_resets_kept():
+    import ipaddress
+    from app.services.scanner.nmap_parser import HostInfo
+    from app.services.scanner.nmap_runner import drop_nat_phantoms
+    net = ipaddress.ip_network("10.0.0.0/24")
+    hosts = [HostInfo(ip=f"10.0.0.{i}", reason="reset") for i in range(1, 6)]
+    kept, note = drop_nat_phantoms(hosts, net, lambda ips: set())
+    assert len(kept) == 5 and note is None  # a handful of hosts: no NAT suspicion
+
+
 # ---------------------------------------------------------------- hashing & drift
 def _record(**over):
     base = {k: None for k in HASHED_FIELDS}

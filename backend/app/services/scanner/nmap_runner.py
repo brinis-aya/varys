@@ -57,7 +57,8 @@ def _run_nmap(args: list[str], timeout: int) -> str:
     return proc.stdout
 
 
-def discover_hosts_nmap(net: ipaddress.IPv4Network, nmap_path: str) -> tuple[list[HostInfo], str]:
+def discover_hosts_nmap(net: ipaddress.IPv4Network, nmap_path: str) -> tuple[list[HostInfo], str, str | None]:
+    """Return (live hosts, raw XML, note). The note explains hosts dropped as NAT phantoms."""
     args = [nmap_path, "-sn", "-T4", "--max-retries", "2", "-oX", "-"]
     if is_privileged():
         args.insert(1, "--privileged")  # ARP on the local segment, ICMP echo otherwise
@@ -66,7 +67,43 @@ def discover_hosts_nmap(net: ipaddress.IPv4Network, nmap_path: str) -> tuple[lis
         args[2:2] = ["-PS22,80,135,139,443,445,3389"]
     args.append(str(net))
     xml = _run_nmap(args, timeout=max(120, net.num_addresses // 2))
-    return parse_nmap_xml(xml), xml
+    hosts = parse_nmap_xml(xml)
+    hosts, note = drop_nat_phantoms(hosts, net, lambda ips: _icmp_confirm(ips, nmap_path))
+    return hosts, xml, note
+
+
+def drop_nat_phantoms(hosts: list[HostInfo], net: ipaddress.IPv4Network, icmp_confirm) -> tuple[list[HostInfo], str | None]:
+    """Remove hosts that only "exist" because a NAT gateway or proxy answers for them.
+
+    Behind Docker Desktop's NAT (and some firewalls), a TCP probe to *any* address gets a
+    reset from the gateway, so nmap reports the whole range as up. Real hosts are rarely
+    all up with only a TCP reset as evidence. When most of the range looks like that, the
+    reset-only hosts are re-checked with ICMP (echo + timestamp) and kept only if they answer.
+    """
+    reset_only = [h for h in hosts if h.reason == "reset"]
+    if len(reset_only) < max(8, net.num_addresses // 2):
+        return hosts, None
+    confirmed = icmp_confirm([h.ip for h in reset_only])
+    kept = [h for h in hosts if h.reason != "reset" or h.ip in confirmed]
+    dropped = len(hosts) - len(kept)
+    note = (f"{dropped} of {net.num_addresses} addresses answered only with a TCP reset from a "
+            f"NAT gateway or firewall and did not answer ICMP; they were ignored as phantom hosts.")
+    log.warning(note)
+    return kept, note
+
+
+def _icmp_confirm(ips: list[str], nmap_path: str) -> set[str]:
+    if not ips or not is_privileged():
+        return set()
+    args = [nmap_path, "--privileged", "-sn", "-PE", "-PP", "-T4", "--max-retries", "1", "-oX", "-"]
+    for ip in ips:
+        ipaddress.IPv4Address(ip)
+        args.append(ip)
+    try:
+        xml = _run_nmap(args, timeout=max(60, len(ips) // 2))
+    except ScanError:
+        return set()
+    return {h.ip for h in parse_nmap_xml(xml)}
 
 
 def port_scan_nmap(
@@ -150,7 +187,7 @@ def run_network_scan(
         hosts, raw = scan_python(net, ports)
         return hosts, {"engine": "python-connect", "discovery": raw, "ports": raw}
 
-    discovered, disc_xml = discover_hosts_nmap(net, nmap_path)
+    discovered, disc_xml, note = discover_hosts_nmap(net, nmap_path)
     by_ip = {h.ip: h for h in discovered}
     scanned, ports_xml = port_scan_nmap(
         list(by_ip), ports, nmap_path, host_timeout=host_timeout, service_detection=service_detection
@@ -169,4 +206,4 @@ def run_network_scan(
         if not h.hostname:
             h.hostname = _reverse_dns(h.ip)
     engine = "nmap (privileged)" if is_privileged() else "nmap (unprivileged)"
-    return list(by_ip.values()), {"engine": engine, "discovery": disc_xml, "ports": ports_xml}
+    return list(by_ip.values()), {"engine": engine, "discovery": disc_xml, "ports": ports_xml, "note": note}
