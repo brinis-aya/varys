@@ -30,7 +30,7 @@ export default function DeviceDetail() {
       <div className="page-head">
         <div>
           <div className="small"><Link to="/devices">← Devices</Link></div>
-          <h1>{d.hostname || d.wazuh_agent_name || d.ip}</h1>
+          <h1>{d.wazuh_agent_name || d.hostname || d.ip}</h1>
           <div className="row small muted">
             <DeviceStatus status={d.status} /> <span className="mono">{d.ip}</span>
             {d.mac && <span className="mono">{d.mac}</span>}

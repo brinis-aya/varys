@@ -217,7 +217,8 @@ def test_evidence_cannot_be_modified(client, admin_headers, monkeypatch):
 def test_tampering_is_detected(client, admin_headers, monkeypatch):
     _network_scan(client, admin_headers, monkeypatch, [bad_host()])
     with engine.begin() as conn:  # an attacker with raw DB access removes the trigger first
-        conn.execute(text("DROP TRIGGER evidence_no_update"))
+        on_table = " ON evidence" if engine.dialect.name == "postgresql" else ""
+        conn.execute(text(f"DROP TRIGGER evidence_no_update{on_table}"))
         conn.execute(text("UPDATE evidence SET result='pass' WHERE check_id='NET-TELNET'"))
     report = client.get("/api/evidence/verify", headers=admin_headers).json()
     assert report["valid"] is False and len(report["tampered_records"]) == 1
@@ -268,6 +269,16 @@ def test_wazuh_collection(client, admin_headers, monkeypatch):
     r = client.post("/api/scans/wazuh", headers=admin_headers)
     run = _wait(client, admin_headers, r.json()["id"])
     assert run["summary"]["regressions"] == 1
+
+
+def test_switched_off_agent_marked_down(client, admin_headers, monkeypatch):
+    monkeypatch.setattr(scan_runner, "WazuhClient", FakeWazuh)
+    _wait(client, admin_headers, client.post("/api/scans/wazuh", headers=admin_headers).json()["id"])
+    _network_scan(client, admin_headers, monkeypatch, [good_host(), bad_host()])
+    _network_scan(client, admin_headers, monkeypatch, [good_host()])  # the agent machine is off
+    devices = {d["ip"]: d for d in client.get("/api/devices", headers=admin_headers).json()}
+    assert devices["192.168.56.20"]["wazuh_agent_id"] == "001"
+    assert devices["192.168.56.20"]["status"] == "down"
 
 
 def test_wazuh_not_configured_fails_cleanly(client, admin_headers):

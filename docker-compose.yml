@@ -69,6 +69,16 @@ services:
     networks:
       - internal
 
+  # Test inbox for e-mail alerts: SMTP host "mailpit", port 1025, no TLS.
+  # Read the mails at http://localhost:8025
+  mailpit:
+    profiles: [demo]
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - internal
+
   target-good:
     profiles: [demo]
     build: ./lab/demo-targets

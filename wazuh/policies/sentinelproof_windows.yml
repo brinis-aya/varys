@@ -79,7 +79,7 @@ checks:
     rationale: "A disabled update service means no security patches."
     remediation: "Set-Service wuauserv -StartupType Manual"
     compliance:
-      - cis: ["18.10.x"]
+      - cis: ["18.10.92.2.1"]
       - sentinelproof: ["SP-W-006"]
     condition: none
     rules:
@@ -90,7 +90,7 @@ checks:
     rationale: "NLA blocks unauthenticated access to the RDP stack."
     remediation: "System Properties > Remote > 'Allow connections only from computers running Remote Desktop with NLA'"
     compliance:
-      - cis: ["18.10.57.3.9.4"]
+      - cis: ["18.10.56.3.9.4"]
       - sentinelproof: ["SP-W-007"]
     condition: all
     rules:
@@ -101,7 +101,7 @@ checks:
     rationale: "SMBv1 is obsolete and was used by WannaCry and NotPetya."
     remediation: "Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force"
     compliance:
-      - cis: ["18.4.3"]
+      - cis: ["18.4.4"]
       - sentinelproof: ["SP-W-008"]
     condition: any
     rules:
@@ -113,7 +113,7 @@ checks:
     rationale: "The guest account allows anonymous access."
     remediation: "net user guest /active:no"
     compliance:
-      - cis: ["2.3.1.x"]
+      - cis: ["2.3.1.2"]
       - sentinelproof: ["SP-W-009"]
     condition: all
     rules:
@@ -124,7 +124,7 @@ checks:
     rationale: "Real-time protection blocks known malware on execution."
     remediation: "Set-MpPreference -DisableRealtimeMonitoring $false"
     compliance:
-      - cis: ["18.10.43.10.2"]
+      - cis: ["18.10.42.10.2"]
       - sentinelproof: ["SP-W-010"]
     condition: none
     rules:
@@ -136,7 +136,7 @@ checks:
     rationale: "A small log rotates away the evidence of an attack quickly."
     remediation: "wevtutil sl Security /ms:201326592"
     compliance:
-      - cis: ["18.9.27.x"]
+      - cis: ["18.10.25.2.2"]
       - sentinelproof: ["SP-W-011"]
     condition: all
     rules:

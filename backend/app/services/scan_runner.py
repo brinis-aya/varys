@@ -179,7 +179,7 @@ def _network_job(run_id: int) -> None:
                     in_range = ipaddress.ip_address(d.ip) in net
                 except ValueError:
                     continue
-                if in_range and d.ip not in found_ips and not d.wazuh_agent_id:
+                if in_range and d.ip not in found_ips:
                     d.status = "down"
                     went_down += 1
             db.commit()
@@ -237,6 +237,8 @@ def _agent_device(db: Session, agent: dict) -> Device:
     device.last_seen = utcnow()
     if agent.get("status") == "active":
         device.status = "up"
+    elif agent.get("status") == "disconnected":
+        device.status = "down"
     db.flush()
     return device
 

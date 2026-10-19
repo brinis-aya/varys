@@ -3,12 +3,13 @@
 Everything is built and demonstrated in an **isolated** lab: no real network is ever
 scanned. Two ways to run it:
 
-| | Demo profile (no VMs) | VirtualBox lab (the real thing) |
-|---|---|---|
-| Network targets | 2 containers on `10.66.0.0/24` with fake services | real VMs on `192.168.56.0/24` |
-| Server checks | mock Wazuh API, 3 fake agents | real Wazuh manager + agents |
-| Command | `docker compose --profile demo up -d --build` | see below |
-| Good for | development, UI work, rehearsing the demo | validation, scenario tests, the defense |
+| | Demo profile (no VMs) | Docker lab | VirtualBox lab (the real thing) |
+|---|---|---|---|
+| Network targets | 2 containers with fake services | 2 Ubuntu containers with real services | real VMs on `192.168.56.0/24` |
+| Server checks | mock Wazuh API, 3 fake agents | **real** Wazuh 4.14.9 + 2 real Linux agents | real Wazuh + Linux and Windows agents |
+| Command | `docker compose --profile demo up -d --build` | `bash lab/docker-lab/start.sh` ([details](docker-lab/README.md)) | see below |
+| Needs | 2 GB RAM | ~6 GB RAM, ~10 GB disk | ~16 GB RAM for all VMs |
+| Good for | development, UI work | validating policies and scenarios on a laptop | final validation, the defense |
 
 ## Demo profile
 

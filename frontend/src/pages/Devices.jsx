@@ -24,7 +24,7 @@ export function DeviceTable({ devices }) {
           {devices.map((d) => (
             <tr key={d.id} className="clickable" onClick={() => navigate(`/devices/${d.id}`)}>
               <td>
-                <strong>{d.hostname || d.wazuh_agent_name || d.ip}</strong>
+                <strong>{d.wazuh_agent_name || d.hostname || d.ip}</strong>
                 {d.wazuh_agent_id && <div className="small muted">Wazuh agent {d.wazuh_agent_id} ({d.wazuh_status})</div>}
               </td>
               <td className="mono">

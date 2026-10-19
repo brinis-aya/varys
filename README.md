@@ -51,6 +51,16 @@ Telnet/FTP/MySQL open) and a **mock** Wazuh API with three agents. Scan `10.66.0
 in Settings → Wazuh API set URL `http://mock-wazuh:55000`, user `wazuh`, password `wazuh`,
 untick *Verify TLS*, and click **Pull Wazuh checks**.
 
+To test e-mail alerts, the demo profile also starts a Mailpit test inbox: in Settings → Alerts
+use SMTP host `mailpit`, port `1025`, STARTTLS off, any sender/recipient, then read the mails at
+http://localhost:8025.
+
+### Real Wazuh lab in Docker (no VMs needed)
+
+`bash lab/docker-lab/start.sh` starts the official Wazuh manager and two real Ubuntu agents
+(hardened and weakened) on the lab network; see [`lab/docker-lab/README.md`](lab/docker-lab/README.md)
+and the recorded results in [`docs/lab-results.md`](docs/lab-results.md).
+
 ### Real ARP discovery on a Linux host
 
 Docker's bridge network hides MAC addresses and blocks ARP. On Linux run the backend on
@@ -140,7 +150,7 @@ sentinelproof/
 - [Architecture](docs/architecture.md) · [Evidence format and data model](docs/evidence-format.md)
 - [API](docs/api.md) · [Check catalogue](docs/check-catalogue.md)
 - [Security checklist (section 11)](docs/security-checklist.md) · [Testing (section 12)](docs/testing.md)
-- [Lab and scenarios](lab/README.md) · [Wazuh](wazuh/README.md) · [Demo script](docs/demo-script.md)
+- [Lab and scenarios](lab/README.md) · [Docker lab](lab/docker-lab/README.md) · [Lab results](docs/lab-results.md) · [Wazuh](wazuh/README.md) · [Demo script](docs/demo-script.md)
 
 ## Team workflow
 

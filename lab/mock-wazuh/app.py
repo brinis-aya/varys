@@ -19,19 +19,19 @@ basic = HTTPBasic()
 TOKENS: set[str] = set()
 
 LINUX_CHECKS = [
-    ("SP-L-001", "5.2.10", "Ensure SSH root login is disabled", "c:sshd -T -> r:^permitrootlogin\\s+no"),
-    ("SP-L-002", "5.2.4", "Ensure SSH password authentication is disabled", "c:sshd -T -> r:^passwordauthentication\\s+no"),
-    ("SP-L-003", "5.2.11", "Ensure SSH PermitEmptyPasswords is disabled", "c:sshd -T -> r:^permitemptypasswords\\s+no"),
-    ("SP-L-004", "5.2.18", "Ensure SSH MaxAuthTries is set to 4 or less", "c:sshd -T -> n:^maxauthtries\\s+(\\d+) compare <= 4"),
-    ("SP-L-005", "3.5.1.3", "Ensure ufw service is enabled", "c:ufw status -> r:^Status:\\s+active"),
-    ("SP-L-006", "1.9", "Ensure automatic security updates are enabled", "f:/etc/apt/apt.conf.d/20auto-upgrades -> r:Unattended-Upgrade \"1\""),
-    ("SP-L-007", "1.9", "Ensure no security updates are pending", "c:apt-get -s upgrade -> r:^Inst.+security"),
-    ("SP-L-008", "5.4.1", "Ensure password minimum length is 14 or more", "f:/etc/security/pwquality.conf -> n:^minlen\\s*=\\s*(\\d+) compare >= 14"),
-    ("SP-L-009", "5.5.1.2", "Ensure password expiration is 365 days or less", "f:/etc/login.defs -> n:^PASS_MAX_DAYS\\s+(\\d+) compare <= 365"),
-    ("SP-L-010", "4.1.1.2", "Ensure auditd service is enabled and active", "c:systemctl is-active auditd -> r:^active$"),
-    ("SP-L-011", "4.2.1.2", "Ensure system logging is active", "c:systemctl is-active rsyslog -> r:^active$"),
-    ("SP-L-012", "2.2.x", "Ensure telnet server is not installed", "c:dpkg -l -> r:^ii\\s+\\S*telnetd"),
-    ("SP-L-013", "6.1.3", "Ensure permissions on /etc/shadow are configured", "c:stat -c %a /etc/shadow -> r:0$"),
+    ("SP-L-001", "5.1.20", "Ensure SSH root login is disabled", "c:sshd -T -> r:^permitrootlogin\\s+no"),
+    ("SP-L-002", "lab baseline", "Ensure SSH password authentication is disabled", "c:sshd -T -> r:^passwordauthentication\\s+no"),
+    ("SP-L-003", "5.1.19", "Ensure SSH PermitEmptyPasswords is disabled", "c:sshd -T -> r:^permitemptypasswords\\s+no"),
+    ("SP-L-004", "5.1.16", "Ensure SSH MaxAuthTries is set to 4 or less", "c:sshd -T -> n:^maxauthtries\\s+(\\d+) compare <= 4"),
+    ("SP-L-005", "4.1.3", "Ensure ufw service is enabled", "c:ufw status -> r:^Status:\\s+active"),
+    ("SP-L-006", "1.2.2.1", "Ensure automatic security updates are enabled", "f:/etc/apt/apt.conf.d/20auto-upgrades -> r:Unattended-Upgrade \"1\""),
+    ("SP-L-007", "1.2.2.1", "Ensure no security updates are pending", "c:apt-get -s upgrade -> r:^Inst.+security"),
+    ("SP-L-008", "5.3.3.2.2", "Ensure password minimum length is 14 or more", "f:/etc/security/pwquality.conf -> n:^minlen\\s*=\\s*(\\d+) compare >= 14"),
+    ("SP-L-009", "5.4.1.1", "Ensure password expiration is 365 days or less", "f:/etc/login.defs -> n:^PASS_MAX_DAYS\\s+(\\d+) compare <= 365"),
+    ("SP-L-010", "6.3.1.2", "Ensure auditd service is enabled and active", "c:systemctl is-active auditd -> r:^active$"),
+    ("SP-L-011", "6.2.1.1.1", "Ensure system logging is active", "c:systemctl is-active rsyslog -> r:^active$"),
+    ("SP-L-012", "2.2.4", "Ensure telnet server is not installed", "c:dpkg -l -> r:^ii\\s+\\S*telnetd"),
+    ("SP-L-013", "7.1.5", "Ensure permissions on /etc/shadow are configured", "c:stat -c %a /etc/shadow -> r:0$"),
 ]
 WINDOWS_CHECKS = [
     ("SP-W-001", "9.1.1", "Windows Firewall: Domain: Firewall state is On", "r:HKLM\\...\\DomainProfile -> EnableFirewall -> 1"),
@@ -39,12 +39,12 @@ WINDOWS_CHECKS = [
     ("SP-W-003", "9.3.1", "Windows Firewall: Public: Firewall state is On", "r:HKLM\\...\\PublicProfile -> EnableFirewall -> 1"),
     ("SP-W-004", "1.1.4", "Minimum password length is 14 or more", "c:net accounts -> n:Minimum password length:\\s+(\\d+) compare >= 14"),
     ("SP-W-005", "1.2.2", "Account lockout threshold is 1-5", "c:net accounts -> n:Lockout threshold:\\s+(\\d+) compare <= 5"),
-    ("SP-W-006", "18.10.x", "Windows Update service is not disabled", "r:HKLM\\...\\wuauserv -> Start -> 4"),
-    ("SP-W-007", "18.10.57.3.9.4", "RDP requires Network Level Authentication", "r:HKLM\\...\\RDP-Tcp -> UserAuthentication -> 1"),
-    ("SP-W-008", "18.4.3", "SMBv1 server is disabled", "r:HKLM\\...\\LanmanServer\\Parameters -> SMB1 -> 0"),
-    ("SP-W-009", "2.3.1.x", "Guest account status is Disabled", "c:net user guest -> r:Account active\\s+No"),
-    ("SP-W-010", "18.10.43.10.2", "Defender real-time protection is on", "r:HKLM\\...\\Real-Time Protection -> DisableRealtimeMonitoring -> 1"),
-    ("SP-W-011", "18.9.27.x", "Security event log maximum size is 196,608 KB or more", "r:HKLM\\...\\EventLog\\Security -> MaxSize"),
+    ("SP-W-006", "18.10.92.2.1", "Windows Update service is not disabled", "r:HKLM\\...\\wuauserv -> Start -> 4"),
+    ("SP-W-007", "18.10.56.3.9.4", "RDP requires Network Level Authentication", "r:HKLM\\...\\RDP-Tcp -> UserAuthentication -> 1"),
+    ("SP-W-008", "18.4.4", "SMBv1 server is disabled", "r:HKLM\\...\\LanmanServer\\Parameters -> SMB1 -> 0"),
+    ("SP-W-009", "2.3.1.2", "Guest account status is Disabled", "c:net user guest -> r:Account active\\s+No"),
+    ("SP-W-010", "18.10.42.10.2", "Defender real-time protection is on", "r:HKLM\\...\\Real-Time Protection -> DisableRealtimeMonitoring -> 1"),
+    ("SP-W-011", "18.10.25.2.2", "Security event log maximum size is 196,608 KB or more", "r:HKLM\\...\\EventLog\\Security -> MaxSize"),
 ]
 
 AGENTS = [

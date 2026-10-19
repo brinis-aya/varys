@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply the lab role (firewall state) at boot
+After=network.target
+Before=wazuh-agent.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/apply-role.sh boot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

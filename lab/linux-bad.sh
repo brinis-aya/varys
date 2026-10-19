@@ -14,6 +14,7 @@ SSHD=/etc/ssh/sshd_config.d/99-sentinelproof-lab-bad.conf
 
 echo "[scenario] Telnet open (port 23)"
 apt-get install -y inetutils-telnetd openbsd-inetd >/dev/null || apt-get install -y telnetd >/dev/null
+grep -q '^telnet' /etc/inetd.conf || echo 'telnet stream tcp nowait root /usr/sbin/telnetd telnetd' >> /etc/inetd.conf
 systemctl enable --now inetd 2>/dev/null || systemctl enable --now openbsd-inetd 2>/dev/null || true
 
 echo "[scenario] SSH too permissive"

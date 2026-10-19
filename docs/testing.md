@@ -6,12 +6,12 @@
 | API | 401 without token, setup refused after first admin, login throttling, logout revocation, viewer 403, evidence 405, DB triggers, tamper detection, scans, export, AI fallback, schedules, audit log | `pytest tests/test_api.py` | automated |
 | Integration | real Wazuh client + collector against the mock Wazuh API, drift scenario 3 | `pytest tests/test_integration_mock_wazuh.py` | automated |
 | Consistency | Wazuh YAML policies ↔ catalogue ids | `pytest tests/test_policies.py` | automated |
-| Integration (lab) | scan of the VirtualBox lab creates the expected devices and evidence | manual, `lab/README.md` scenarios | manual |
+| Integration (lab) | real Wazuh 4.14.9 + real agents: policy results and all scenarios | `bash lab/docker-lab/start.sh`, then the scenario table | done 2026-10-19, see `docs/lab-results.md` |
 | Frontend | main flows by hand | checklist below | manual |
 | Scenario | the 7 lab scenarios | `lab/README.md` | manual + screenshots |
 | Security review | section 11 | `docs/security-checklist.md` | signed off by both |
 
-Run everything: `cd backend && pytest -q` (68+ tests). PostgreSQL: start
+Run everything: `cd backend && pytest -q` (72 tests). PostgreSQL: start
 `docker compose --profile postgres up -d postgres`, then
 `TEST_DATABASE_URL=postgresql+psycopg://... pytest -q`.
 

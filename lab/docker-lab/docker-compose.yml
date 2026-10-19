@@ -1,0 +1,30 @@
+# Docker lab: two Ubuntu "VMs" with real Wazuh agents on the SentinelProof lab network.
+# Started by lab/docker-lab/start.sh (needs the main stack and the Wazuh manager first).
+name: sentinelproof-lab
+
+x-agent: &agent
+  privileged: true            # systemd, ufw and auditd need it; isolated lab only
+  cgroup: host
+  tmpfs: [/run, /run/lock]
+  volumes:
+    - /sys/fs/cgroup:/sys/fs/cgroup:rw
+
+services:
+  linux-good:
+    <<: *agent
+    build: { context: ./agent, args: { ROLE: good } }
+    hostname: linux-good
+    networks:
+      labnet: { ipv4_address: 10.66.0.11 }
+
+  linux-bad:
+    <<: *agent
+    build: { context: ./agent, args: { ROLE: bad } }
+    hostname: linux-bad
+    networks:
+      labnet: { ipv4_address: 10.66.0.21 }
+
+networks:
+  labnet:
+    external: true
+    name: sentinelproof_labnet

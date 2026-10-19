@@ -75,7 +75,8 @@ class Device(Base):
 
     @property
     def display_name(self) -> str:
-        return self.hostname or self.wazuh_agent_name or self.ip
+        # The agent name is chosen by the admin; a reverse-DNS name can be long or generic.
+        return self.wazuh_agent_name or self.hostname or self.ip
 
 
 class ScanRun(Base):

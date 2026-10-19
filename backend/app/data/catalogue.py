@@ -2,8 +2,14 @@
 
 Network rules are evaluated by our scanner. Wazuh checks come from the custom SCA
 policies in `wazuh/policies/` (check ids SP-L-xxx / SP-W-xxx); each one is mapped to
-the closest CIS Benchmark recommendation. Control numbers move between benchmark
-versions: verify them against the exact benchmark version used in the lab.
+the closest CIS Benchmark recommendation. Control numbers were checked on 2026-10-19 against
+the CIS ids in Wazuh 4.14.9's own policies (cis_ubuntu22-04.yml = Ubuntu 22.04 v2.0.0,
+cis_win11_enterprise.yml = Windows 11 Enterprise v3.0.0). Notes:
+  * SP-L-002 (SSH password login off) is our lab baseline, not a CIS recommendation.
+  * SP-L-006/007 map to 1.2.2.1 (updates installed), a *manual* CIS recommendation.
+  * SP-L-012 (telnet server) maps to 2.2.4 (telnet client): v2.0.0 has no telnet-server item.
+  * SP-W-006 maps to 18.10.92.2.1 (Configure Automatic Updates), the closest item.
+Control numbers move between benchmark versions: re-check them when the benchmark changes.
 """
 from __future__ import annotations
 
@@ -84,43 +90,43 @@ NETWORK_RULES: list[dict] = [
 # ---------------------------------------------------------------------------
 WAZUH_CHECKS: list[dict] = [
     # Linux
-    {"check_id": "SP-L-001", "platform": "linux", "severity": "high", "standard_control": "5.2.10",
+    {"check_id": "SP-L-001", "platform": "linux", "severity": "high", "standard_control": "5.1.20",
      "title": "SSH root login is disabled", "expected_value": "PermitRootLogin no",
      "rationale": "Direct root login removes accountability and is the first target of brute force."},
-    {"check_id": "SP-L-002", "platform": "linux", "severity": "high", "standard_control": "5.2.4 (lab)",
+    {"check_id": "SP-L-002", "platform": "linux", "severity": "high", "standard_control": "lab baseline",
      "title": "SSH password authentication is disabled", "expected_value": "PasswordAuthentication no",
      "rationale": "Key-based authentication defeats password guessing."},
-    {"check_id": "SP-L-003", "platform": "linux", "severity": "high", "standard_control": "5.2.11",
+    {"check_id": "SP-L-003", "platform": "linux", "severity": "high", "standard_control": "5.1.19",
      "title": "SSH empty passwords are not permitted", "expected_value": "PermitEmptyPasswords no",
      "rationale": "Accounts without a password must never be reachable over SSH."},
-    {"check_id": "SP-L-004", "platform": "linux", "severity": "medium", "standard_control": "5.2.18",
+    {"check_id": "SP-L-004", "platform": "linux", "severity": "medium", "standard_control": "5.1.16",
      "title": "SSH MaxAuthTries is 4 or less", "expected_value": "MaxAuthTries <= 4",
      "rationale": "Limits online password guessing per connection."},
-    {"check_id": "SP-L-005", "platform": "linux", "severity": "high", "standard_control": "3.5.1.3",
+    {"check_id": "SP-L-005", "platform": "linux", "severity": "high", "standard_control": "4.1.3",
      "title": "Host firewall (ufw) is active", "expected_value": "ufw status: active",
      "rationale": "A host firewall blocks services that were exposed by mistake."},
-    {"check_id": "SP-L-006", "platform": "linux", "severity": "medium", "standard_control": "1.9",
+    {"check_id": "SP-L-006", "platform": "linux", "severity": "medium", "standard_control": "1.2.2.1",
      "title": "Automatic security updates are enabled", "expected_value": "APT::Periodic::Unattended-Upgrade \"1\"",
      "rationale": "Unpatched software is the most common way in."},
-    {"check_id": "SP-L-007", "platform": "linux", "severity": "high", "standard_control": "1.9",
+    {"check_id": "SP-L-007", "platform": "linux", "severity": "high", "standard_control": "1.2.2.1",
      "title": "No pending security updates", "expected_value": "0 security updates pending",
      "rationale": "Known vulnerabilities with an available fix must be patched."},
-    {"check_id": "SP-L-008", "platform": "linux", "severity": "medium", "standard_control": "5.4.1",
+    {"check_id": "SP-L-008", "platform": "linux", "severity": "medium", "standard_control": "5.3.3.2.2",
      "title": "Password minimum length is 14 or more", "expected_value": "minlen >= 14",
      "rationale": "Short passwords are cracked quickly."},
-    {"check_id": "SP-L-009", "platform": "linux", "severity": "medium", "standard_control": "5.5.1.2",
+    {"check_id": "SP-L-009", "platform": "linux", "severity": "medium", "standard_control": "5.4.1.1",
      "title": "Password expiration is 365 days or less", "expected_value": "PASS_MAX_DAYS <= 365",
      "rationale": "Limits how long a leaked password stays useful."},
-    {"check_id": "SP-L-010", "platform": "linux", "severity": "medium", "standard_control": "4.1.1.2",
+    {"check_id": "SP-L-010", "platform": "linux", "severity": "medium", "standard_control": "6.3.1.2",
      "title": "auditd is installed and running", "expected_value": "auditd active",
      "rationale": "Without audit logs, incidents cannot be investigated."},
-    {"check_id": "SP-L-011", "platform": "linux", "severity": "medium", "standard_control": "4.2.1.2",
+    {"check_id": "SP-L-011", "platform": "linux", "severity": "medium", "standard_control": "6.2.1.1.1",
      "title": "System logging (rsyslog/journald) is running", "expected_value": "rsyslog active",
      "rationale": "Logs are the primary evidence during an incident."},
-    {"check_id": "SP-L-012", "platform": "linux", "severity": "high", "standard_control": "2.2.x",
+    {"check_id": "SP-L-012", "platform": "linux", "severity": "high", "standard_control": "2.2.4",
      "title": "Telnet server is not installed", "expected_value": "telnetd not installed",
      "rationale": "Telnet is a clear-text remote shell."},
-    {"check_id": "SP-L-013", "platform": "linux", "severity": "high", "standard_control": "6.1.3",
+    {"check_id": "SP-L-013", "platform": "linux", "severity": "high", "standard_control": "7.1.5",
      "title": "/etc/shadow is not world-readable", "expected_value": "mode 0640 or stricter",
      "rationale": "Password hashes must only be readable by root/shadow."},
     # Windows
@@ -139,22 +145,22 @@ WAZUH_CHECKS: list[dict] = [
     {"check_id": "SP-W-005", "platform": "windows", "severity": "medium", "standard_control": "1.2.2",
      "title": "Account lockout threshold is 1-5 attempts", "expected_value": "Lockout threshold between 1 and 5",
      "rationale": "Stops online password guessing."},
-    {"check_id": "SP-W-006", "platform": "windows", "severity": "high", "standard_control": "18.10.x",
+    {"check_id": "SP-W-006", "platform": "windows", "severity": "high", "standard_control": "18.10.92.2.1",
      "title": "Windows Update service is not disabled", "expected_value": "wuauserv Start != 4",
      "rationale": "A disabled update service means no security patches."},
-    {"check_id": "SP-W-007", "platform": "windows", "severity": "high", "standard_control": "18.10.57.3.9.4",
+    {"check_id": "SP-W-007", "platform": "windows", "severity": "high", "standard_control": "18.10.56.3.9.4",
      "title": "RDP requires Network Level Authentication", "expected_value": "UserAuthentication = 1",
      "rationale": "NLA blocks unauthenticated access to the RDP stack."},
-    {"check_id": "SP-W-008", "platform": "windows", "severity": "high", "standard_control": "18.4.3",
+    {"check_id": "SP-W-008", "platform": "windows", "severity": "high", "standard_control": "18.4.4",
      "title": "SMBv1 server is disabled", "expected_value": "SMB1 = 0",
      "rationale": "SMBv1 is obsolete and was used by WannaCry/NotPetya."},
-    {"check_id": "SP-W-009", "platform": "windows", "severity": "medium", "standard_control": "2.3.1.x",
+    {"check_id": "SP-W-009", "platform": "windows", "severity": "medium", "standard_control": "2.3.1.2",
      "title": "Guest account is disabled", "expected_value": "Account active: No",
      "rationale": "The guest account gives anonymous access."},
-    {"check_id": "SP-W-010", "platform": "windows", "severity": "high", "standard_control": "18.10.43.10.2",
+    {"check_id": "SP-W-010", "platform": "windows", "severity": "high", "standard_control": "18.10.42.10.2",
      "title": "Defender real-time protection is on", "expected_value": "DisableRealtimeMonitoring != 1",
      "rationale": "Real-time protection blocks known malware on execution."},
-    {"check_id": "SP-W-011", "platform": "windows", "severity": "medium", "standard_control": "18.9.27.x",
+    {"check_id": "SP-W-011", "platform": "windows", "severity": "medium", "standard_control": "18.10.25.2.2",
      "title": "Security event log is at least 192 MB", "expected_value": "MaxSize >= 201326592 bytes",
      "rationale": "A small log rotates away evidence of attacks quickly."},
 ]

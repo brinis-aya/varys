@@ -117,7 +117,7 @@ export default function Evidence() {
           <label>Device
             <select value={filters.device_id} onChange={(e) => set("device_id", e.target.value)}>
               <option value="">All devices</option>
-              {(devices.data || []).map((d) => <option key={d.id} value={d.id}>{d.hostname || d.ip} ({d.ip})</option>)}
+              {(devices.data || []).map((d) => <option key={d.id} value={d.id}>{d.wazuh_agent_name || d.hostname || d.ip} ({d.ip})</option>)}
             </select>
           </label>
           <label>Result
