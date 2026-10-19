@@ -5,7 +5,7 @@ import { useApi } from "../hooks";
 
 // F20: live network map drawn as a radar. Each subnet owns a sector; the more urgent a
 // device, the closer it sits to the centre (ring 1 = critical exposure or failed checks).
-const RISK_COLOR = { critical: "#ff2e63", high: "#ff5d6c", medium: "#ffb547", low: "#5aa9ff", info: "#34d399" };
+const RISK_COLOR = { critical: "#e34b26", high: "#f07a55", medium: "#e9b04f", low: "#8fb3bb", info: "#7cc6b3" };
 const RISK_RING = { critical: 1, high: 1, medium: 2, low: 3, info: 3 };
 const TYPE_GLYPH = { server: "▣", workstation: "▭", network: "◈", unknown: "●" };
 const SIZE = 760;
@@ -32,8 +32,8 @@ function layout(subnets, colorBy) {
         const pad = total > 1 ? 0.12 : 0;
         const a = a0 + pad + ((i + 0.5) / list.length) * (a1 - a0 - 2 * pad) + (Number(ring) % 2 ? 0 : 0.08);
         const r = RINGS[Number(ring)] - 35;
-        const color = d.status !== "up" ? "#8b96b5"
-          : colorBy === "checks" ? (d.failed > 0 ? "#ff5d6c" : "#34d399") : RISK_COLOR[d.risk] || RISK_COLOR.info;
+        const color = d.status !== "up" ? "#6f8a91"
+          : colorBy === "checks" ? (d.failed > 0 ? "#e34b26" : "#7cc6b3") : RISK_COLOR[d.risk] || RISK_COLOR.info;
         nodes.push({ ...d, x: C + Math.cos(a) * r, y: C + Math.sin(a) * r, color, urgent: d.status === "up" && Number(ring) === 1 });
       });
     });
@@ -67,8 +67,8 @@ export default function NetworkMap() {
         <div className="map-legend" style={{ marginBottom: 12 }}>
           {colorBy === "risk"
             ? Object.entries(RISK_COLOR).map(([k, c]) => <span key={k}><span className="dot" style={{ background: c }} />{k}</span>)
-            : (<><span><span className="dot" style={{ background: "#34d399" }} />all checks pass</span><span><span className="dot" style={{ background: "#ff5d6c" }} />failed checks</span></>)}
-          <span><span className="dot" style={{ background: "#8b96b5" }} />offline</span>
+            : (<><span><span className="dot" style={{ background: "#7cc6b3" }} />all checks pass</span><span><span className="dot" style={{ background: "#e34b26" }} />failed checks</span></>)}
+          <span><span className="dot" style={{ background: "#6f8a91" }} />offline</span>
           <span>▣ server · ▭ workstation · ◈ network · dashed ring = Wazuh agent</span>
         </div>
         {!geo || geo.nodes.length === 0 ? (
@@ -124,7 +124,7 @@ export default function NetworkMap() {
                   {n.urgent && <circle className="node-pulse" cx={n.x} cy={n.y} r="15" fill={n.color} />}
                   {n.wazuh && <circle cx={n.x} cy={n.y} r="21" fill="none" stroke="var(--violet)" strokeWidth="1.6" strokeDasharray="3 3" />}
                   <circle cx={n.x} cy={n.y} r="15" fill={n.color} stroke="var(--panel-solid)" strokeWidth="2.5" />
-                  <text x={n.x} y={n.y + 4.5} textAnchor="middle" fontSize="12" fill="#0b1120">{TYPE_GLYPH[n.type] || "●"}</text>
+                  <text x={n.x} y={n.y + 4.5} textAnchor="middle" fontSize="12" fill="#003447">{TYPE_GLYPH[n.type] || "●"}</text>
                   <text x={n.x} y={n.y + 36} textAnchor="middle" fontSize="12" fill="var(--text)" fontWeight="600">
                     {n.name.length > 18 ? n.name.slice(0, 17) + "…" : n.name}
                   </text>

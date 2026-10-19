@@ -35,12 +35,13 @@ export function LogoMark({ size = 32 }) {
     <svg className="mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <defs>
         <linearGradient id="spg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--primary)" />
-          <stop offset="1" stopColor="var(--violet)" />
+          <stop offset="0" stopColor="#cdbbb9" />
+          <stop offset="0.55" stopColor="#e34b26" />
+          <stop offset="1" stopColor="#441111" />
         </linearGradient>
       </defs>
       <path d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7z" fill="url(#spg)" />
-      <path d="M10.5 16.5l3.5 3.5 7.5-8" fill="none" stroke="var(--primary-ink)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M10.5 16.5l3.5 3.5 7.5-8" fill="none" stroke="#f4efee" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

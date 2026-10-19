@@ -2,6 +2,8 @@
 // the hash itself. Two records that differ by one character get a completely different
 // picture, which makes tampering visible at a glance (the same idea as SSH "randomart").
 
+const SWATCHES = ["#f4efee", "#cdbbb9", "#7fa7b1", "#e34b26", "#f08a6c", "#2f6f86", "#a8433a"];
+
 function bytesOf(hash) {
   const hex = (hash || "").replace("sha256:", "").padEnd(64, "0");
   const out = [];
@@ -11,10 +13,11 @@ function bytesOf(hash) {
 
 export default function HashArt({ hash, size = 40, title }) {
   const b = bytesOf(hash);
-  const hue1 = Math.round((b[0] / 255) * 360);
-  const hue2 = (hue1 + 120 + Math.round((b[1] / 255) * 120)) % 360;
-  const c1 = `hsl(${hue1} 80% 60%)`;
-  const c2 = `hsl(${hue2} 75% 55%)`;
+  // Two colours of the product palette, picked by the hash (always two different ones).
+  const i1 = b[0] % SWATCHES.length;
+  const i2 = (i1 + 1 + (b[1] % (SWATCHES.length - 1))) % SWATCHES.length;
+  const c1 = SWATCHES[i1];
+  const c2 = SWATCHES[i2];
   const N = 7;
   const half = Math.ceil(N / 2);
   const cells = [];

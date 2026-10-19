@@ -62,15 +62,15 @@ function Trend({ trend }) {
         <AreaChart data={data} margin={{ top: 6, right: 4, left: -28, bottom: 0 }}>
           <defs>
             <linearGradient id="trend-g" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="var(--primary)" stopOpacity="0.45" />
-              <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
+              <stop offset="0" stopColor="var(--rose)" stopOpacity="0.45" />
+              <stop offset="1" stopColor="var(--rose)" stopOpacity="0" />
             </linearGradient>
           </defs>
           <XAxis dataKey="day" tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
           <YAxis domain={[0, 100]} tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
           <Tooltip contentStyle={{ background: "var(--panel-solid)", border: "1px solid var(--border-strong)", borderRadius: 10 }}
             formatter={(v) => [`${v}%`, "pass rate"]} />
-          <Area type="monotone" dataKey="rate" stroke="var(--primary)" strokeWidth={2} fill="url(#trend-g)" />
+          <Area type="monotone" dataKey="rate" stroke="var(--rose)" strokeWidth={2} fill="url(#trend-g)" />
         </AreaChart>
       </ResponsiveContainer>
     </div>
