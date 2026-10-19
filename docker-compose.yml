@@ -1,0 +1,100 @@
+# SentinelProof - one command install:  docker compose up -d   then open https://localhost:8443
+#
+# Optional profiles:
+#   --profile demo      mock Wazuh API + two demo target machines on 10.66.0.0/24 (no lab needed)
+#   --profile postgres  PostgreSQL instead of SQLite (also set DATABASE_URL, see .env.example)
+#
+# Scan only networks you own or are authorised to scan.
+
+name: sentinelproof
+
+services:
+  backend:
+    build: ./backend
+    image: sentinelproof/backend:1.0.0
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /data
+      NMAP_PRIVILEGED: "1"
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://localhost:8443}
+    volumes:
+      - sp-data:/data
+    # Least privilege: drop everything, give back only what nmap needs for ARP/SYN scans.
+    cap_drop: [ALL]
+    cap_add: [NET_RAW, NET_ADMIN]
+    networks:
+      - internal
+      - labnet
+    # No published port: the API is only reachable through the HTTPS frontend.
+
+  frontend:
+    build: ./frontend
+    image: sentinelproof/frontend:1.0.0
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_UPSTREAM: backend:8000
+      SERVER_NAME: ${SERVER_NAME:-localhost}
+      HTTPS_PORT: ${HTTPS_PORT:-8443}
+    ports:
+      - "${HTTPS_PORT:-8443}:443"
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - sp-certs:/etc/nginx/certs
+    networks:
+      - internal
+
+  postgres:
+    profiles: [postgres]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sentinelproof
+      POSTGRES_USER: sentinelproof
+      # Required when this profile is used (the image refuses to start without it).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - sp-pg:/var/lib/postgresql/data
+    networks:
+      - internal
+
+  # ---- demo profile: lets you try the whole product without the VirtualBox lab ----
+  mock-wazuh:
+    profiles: [demo]
+    build: ./lab/mock-wazuh
+    networks:
+      - internal
+
+  target-good:
+    profiles: [demo]
+    build: ./lab/demo-targets
+    command: ["--name", "linux-good", "--ports", "22,443"]
+    networks:
+      labnet:
+        ipv4_address: 10.66.0.10
+
+  target-bad:
+    profiles: [demo]
+    build: ./lab/demo-targets
+    command: ["--name", "linux-bad", "--ports", "21,22,23,80,3306"]
+    networks:
+      labnet:
+        ipv4_address: 10.66.0.20
+
+networks:
+  internal: {}
+  # Isolated network used by the demo targets (no route to the outside world).
+  labnet:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.66.0.0/24
+
+volumes:
+  sp-data:
+  sp-certs:
+  sp-pg:

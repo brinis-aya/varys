@@ -1,0 +1,21 @@
+# Linux hosts only: run the backend on the host network so ARP discovery reaches the
+# real LAN (bridge networking hides MAC addresses and blocks ARP).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d
+#
+# On Docker Desktop (Windows/macOS) host networking does not reach the physical LAN the
+# same way; there, scans still work through routing (ICMP/TCP), but MAC addresses are not
+# visible. Fallback: run the backend directly on the host (see README, "Development").
+
+services:
+  backend:
+    network_mode: host
+    networks: !reset null
+    environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://localhost:8443}
+
+  frontend:
+    environment:
+      BACKEND_UPSTREAM: host.docker.internal:8000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

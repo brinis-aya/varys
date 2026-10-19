@@ -1,0 +1,143 @@
+# SentinelProof - MVP check set for Windows 10/11 (Wazuh SCA policy).
+# CIS ids refer to the CIS Microsoft Windows 11 Enterprise Benchmark v3.0.0; verify them
+# against the benchmark version you use. `sentinelproof: SP-W-xxx` maps to the catalogue.
+
+policy:
+  id: "sentinelproof_windows"
+  file: "sentinelproof_windows.yml"
+  name: "SentinelProof baseline for Windows"
+  description: "Small CIS-based check set used as SentinelProof evidence: firewall, password policy, updates, RDP, SMBv1, Defender, logging."
+  references:
+    - https://www.cisecurity.org/benchmark/microsoft_windows_desktop
+
+requirements:
+  title: "Check that the system is Windows"
+  description: "Requires the Windows NT CurrentVersion registry key"
+  condition: any
+  rules:
+    - 'r:HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion -> ProductName'
+
+checks:
+  - id: 92001
+    title: "Windows Firewall: Domain profile is On"
+    rationale: "The host firewall is the last line of defence on the LAN."
+    remediation: "Set-NetFirewallProfile -Profile Domain -Enabled True"
+    compliance:
+      - cis: ["9.1.1"]
+      - sentinelproof: ["SP-W-001"]
+    condition: all
+    rules:
+      - 'r:HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\DomainProfile -> EnableFirewall -> 1'
+
+  - id: 92002
+    title: "Windows Firewall: Private profile is On"
+    rationale: "The host firewall is the last line of defence on the LAN."
+    remediation: "Set-NetFirewallProfile -Profile Private -Enabled True"
+    compliance:
+      - cis: ["9.2.1"]
+      - sentinelproof: ["SP-W-002"]
+    condition: all
+    rules:
+      - 'r:HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile -> EnableFirewall -> 1'
+
+  - id: 92003
+    title: "Windows Firewall: Public profile is On"
+    rationale: "The host firewall protects the machine on untrusted networks."
+    remediation: "Set-NetFirewallProfile -Profile Public -Enabled True"
+    compliance:
+      - cis: ["9.3.1"]
+      - sentinelproof: ["SP-W-003"]
+    condition: all
+    rules:
+      - 'r:HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile -> EnableFirewall -> 1'
+
+  - id: 92004
+    title: "Minimum password length is 14 or more"
+    rationale: "Short passwords are cracked quickly."
+    remediation: "net accounts /minpwlen:14  (or Local Security Policy > Account Policies > Password Policy)"
+    compliance:
+      - cis: ["1.1.4"]
+      - sentinelproof: ["SP-W-004"]
+    condition: all
+    rules:
+      - 'c:net accounts -> n:Minimum password length:\s+(\d+) compare >= 14'
+
+  - id: 92005
+    title: "Account lockout threshold is between 1 and 5 attempts"
+    rationale: "Stops online password guessing."
+    remediation: "net accounts /lockoutthreshold:5"
+    compliance:
+      - cis: ["1.2.2"]
+      - sentinelproof: ["SP-W-005"]
+    condition: all
+    rules:
+      - 'c:net accounts -> n:Lockout threshold:\s+(\d+) compare >= 1'
+      - 'c:net accounts -> n:Lockout threshold:\s+(\d+) compare <= 5'
+
+  - id: 92006
+    title: "Windows Update service is not disabled"
+    rationale: "A disabled update service means no security patches."
+    remediation: "Set-Service wuauserv -StartupType Manual"
+    compliance:
+      - cis: ["18.10.x"]
+      - sentinelproof: ["SP-W-006"]
+    condition: none
+    rules:
+      - 'r:HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\wuauserv -> Start -> 4'
+
+  - id: 92007
+    title: "RDP requires Network Level Authentication"
+    rationale: "NLA blocks unauthenticated access to the RDP stack."
+    remediation: "System Properties > Remote > 'Allow connections only from computers running Remote Desktop with NLA'"
+    compliance:
+      - cis: ["18.10.57.3.9.4"]
+      - sentinelproof: ["SP-W-007"]
+    condition: all
+    rules:
+      - 'r:HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp -> UserAuthentication -> 1'
+
+  - id: 92008
+    title: "SMBv1 server is disabled"
+    rationale: "SMBv1 is obsolete and was used by WannaCry and NotPetya."
+    remediation: "Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force"
+    compliance:
+      - cis: ["18.4.3"]
+      - sentinelproof: ["SP-W-008"]
+    condition: any
+    rules:
+      - 'r:HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters -> SMB1 -> 0'
+      - 'c:powershell -NoProfile -Command "(Get-SmbServerConfiguration).EnableSMB1Protocol" -> r:^False'
+
+  - id: 92009
+    title: "Guest account is disabled"
+    rationale: "The guest account allows anonymous access."
+    remediation: "net user guest /active:no"
+    compliance:
+      - cis: ["2.3.1.x"]
+      - sentinelproof: ["SP-W-009"]
+    condition: all
+    rules:
+      - 'c:net user guest -> r:Account active\s+No'
+
+  - id: 92010
+    title: "Microsoft Defender real-time protection is on"
+    rationale: "Real-time protection blocks known malware on execution."
+    remediation: "Set-MpPreference -DisableRealtimeMonitoring $false"
+    compliance:
+      - cis: ["18.10.43.10.2"]
+      - sentinelproof: ["SP-W-010"]
+    condition: none
+    rules:
+      - 'r:HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection -> DisableRealtimeMonitoring -> 1'
+      - 'r:HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection -> DisableRealtimeMonitoring -> 1'
+
+  - id: 92011
+    title: "Security event log maximum size is 192 MB or more"
+    rationale: "A small log rotates away the evidence of an attack quickly."
+    remediation: "wevtutil sl Security /ms:201326592"
+    compliance:
+      - cis: ["18.9.27.x"]
+      - sentinelproof: ["SP-W-011"]
+    condition: all
+    rules:
+      - 'r:HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\EventLog\Security -> MaxSize -> n:^(\d+) compare >= 201326592'

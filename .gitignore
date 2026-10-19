@@ -1,0 +1,23 @@
+# secrets
+.env
+*.key
+*.pem
+!wazuh/**/*.example.pem
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+backend/data/
+
+# node
+node_modules/
+frontend/dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

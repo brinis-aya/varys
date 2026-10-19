@@ -1,0 +1,181 @@
+# SentinelProof - MVP check set for Ubuntu/Debian servers (Wazuh SCA policy).
+# Each check carries `sentinelproof: SP-L-xxx` in its compliance block: that is how the
+# SentinelProof collector maps Wazuh results to its catalogue. CIS ids refer to the
+# CIS Ubuntu Linux 22.04 LTS Benchmark v2.0.0; verify them against your benchmark version.
+#
+# Command rules (c:) need the agent option `sca.remote_commands=1` when the policy is
+# pushed from the manager (see wazuh/README.md).
+
+policy:
+  id: "sentinelproof_linux"
+  file: "sentinelproof_linux.yml"
+  name: "SentinelProof baseline for Linux (Ubuntu)"
+  description: "Small CIS-based check set used as SentinelProof evidence: SSH, firewall, updates, password policy, logging."
+  references:
+    - https://www.cisecurity.org/benchmark/ubuntu_linux
+    - https://documentation.wazuh.com/current/user-manual/capabilities/sec-config-assessment/index.html
+
+requirements:
+  title: "Check that the system is a Debian/Ubuntu Linux"
+  description: "Requires /etc/debian_version"
+  condition: any
+  rules:
+    - 'f:/etc/debian_version'
+
+checks:
+  - id: 91001
+    title: "Ensure SSH root login is disabled"
+    description: "PermitRootLogin must be 'no' in the effective sshd configuration."
+    rationale: "Direct root login removes accountability and is the first target of brute force attacks."
+    remediation: "Set 'PermitRootLogin no' in /etc/ssh/sshd_config (or a file in sshd_config.d) and run 'systemctl restart ssh'."
+    compliance:
+      - cis: ["5.2.10"]
+      - sentinelproof: ["SP-L-001"]
+    condition: all
+    rules:
+      - 'c:sshd -T -> r:^permitrootlogin\s+no'
+
+  - id: 91002
+    title: "Ensure SSH password authentication is disabled"
+    description: "PasswordAuthentication must be 'no': only key-based logins are accepted."
+    rationale: "Key-based authentication defeats online password guessing."
+    remediation: "Set 'PasswordAuthentication no' in /etc/ssh/sshd_config and restart ssh. Deploy SSH keys first."
+    compliance:
+      - cis: ["5.2.4"]
+      - sentinelproof: ["SP-L-002"]
+    condition: all
+    rules:
+      - 'c:sshd -T -> r:^passwordauthentication\s+no'
+
+  - id: 91003
+    title: "Ensure SSH PermitEmptyPasswords is disabled"
+    description: "Accounts with an empty password must not be able to log in over SSH."
+    rationale: "An empty password is no authentication at all."
+    remediation: "Set 'PermitEmptyPasswords no' in /etc/ssh/sshd_config and restart ssh."
+    compliance:
+      - cis: ["5.2.11"]
+      - sentinelproof: ["SP-L-003"]
+    condition: all
+    rules:
+      - 'c:sshd -T -> r:^permitemptypasswords\s+no'
+
+  - id: 91004
+    title: "Ensure SSH MaxAuthTries is set to 4 or less"
+    description: "Limits the number of authentication attempts per connection."
+    rationale: "Slows down online password guessing."
+    remediation: "Set 'MaxAuthTries 4' in /etc/ssh/sshd_config and restart ssh."
+    compliance:
+      - cis: ["5.2.18"]
+      - sentinelproof: ["SP-L-004"]
+    condition: all
+    rules:
+      - 'c:sshd -T -> n:^maxauthtries\s+(\d+) compare <= 4'
+
+  - id: 91005
+    title: "Ensure ufw firewall is active"
+    description: "The host firewall must be enabled."
+    rationale: "A host firewall blocks services that were exposed by mistake."
+    remediation: "Run 'ufw allow OpenSSH' (and other required services), then 'ufw enable'."
+    compliance:
+      - cis: ["3.5.1.3"]
+      - sentinelproof: ["SP-L-005"]
+    condition: all
+    rules:
+      - 'c:ufw status -> r:^Status:\s+active'
+
+  - id: 91006
+    title: "Ensure automatic security updates are enabled"
+    description: "unattended-upgrades must be enabled in APT periodic configuration."
+    rationale: "Security patches are applied without waiting for an administrator."
+    remediation: "Run 'apt install unattended-upgrades' and 'dpkg-reconfigure -plow unattended-upgrades'."
+    compliance:
+      - cis: ["1.9"]
+      - sentinelproof: ["SP-L-006"]
+    condition: all
+    rules:
+      - 'f:/etc/apt/apt.conf.d/20auto-upgrades -> r:^\s*APT::Periodic::Unattended-Upgrade\s+"1"'
+
+  - id: 91007
+    title: "Ensure no security updates are pending"
+    description: "A simulated upgrade must not list packages from a security pocket."
+    rationale: "Known vulnerabilities with an available fix must be patched."
+    remediation: "Run 'apt update && apt upgrade'. Run 'apt update' regularly so the package lists are current."
+    compliance:
+      - cis: ["1.9"]
+      - sentinelproof: ["SP-L-007"]
+    condition: none
+    rules:
+      - 'c:apt-get -s upgrade -> r:^Inst\s+\S+.*-security'
+
+  - id: 91008
+    title: "Ensure password minimum length is 14 or more"
+    description: "pam_pwquality minlen must be at least 14."
+    rationale: "Short passwords are cracked quickly."
+    remediation: "Install libpam-pwquality and set 'minlen = 14' in /etc/security/pwquality.conf."
+    compliance:
+      - cis: ["5.4.1"]
+      - sentinelproof: ["SP-L-008"]
+    condition: all
+    rules:
+      - 'f:/etc/security/pwquality.conf -> n:^\s*minlen\s*=\s*(\d+) compare >= 14'
+
+  - id: 91009
+    title: "Ensure password expiration is 365 days or less"
+    description: "PASS_MAX_DAYS in /etc/login.defs must be 365 or less."
+    rationale: "Limits how long a leaked password remains useful."
+    remediation: "Set 'PASS_MAX_DAYS 365' in /etc/login.defs and apply it to existing users with chage --maxdays 365."
+    compliance:
+      - cis: ["5.5.1.2"]
+      - sentinelproof: ["SP-L-009"]
+    condition: all
+    rules:
+      - 'f:/etc/login.defs -> n:^\s*PASS_MAX_DAYS\s+(\d+) compare <= 365'
+
+  - id: 91010
+    title: "Ensure auditd service is enabled and active"
+    description: "The Linux audit daemon must be running."
+    rationale: "Without audit logs an incident cannot be investigated."
+    remediation: "Run 'apt install auditd audispd-plugins' and 'systemctl enable --now auditd'."
+    compliance:
+      - cis: ["4.1.1.2"]
+      - sentinelproof: ["SP-L-010"]
+    condition: all
+    rules:
+      - 'c:systemctl is-active auditd -> r:^active$'
+
+  - id: 91011
+    title: "Ensure system logging is active"
+    description: "rsyslog (or systemd-journald) must be running."
+    rationale: "Logs are the primary evidence during an incident."
+    remediation: "Run 'systemctl enable --now rsyslog'."
+    compliance:
+      - cis: ["4.2.1.2"]
+      - sentinelproof: ["SP-L-011"]
+    condition: any
+    rules:
+      - 'c:systemctl is-active rsyslog -> r:^active$'
+      - 'c:systemctl is-active systemd-journald -> r:^active$'
+
+  - id: 91012
+    title: "Ensure telnet server is not installed"
+    description: "No telnetd package may be installed."
+    rationale: "Telnet is a clear-text remote shell: credentials can be read on the network."
+    remediation: "Run 'apt purge telnetd inetutils-telnetd telnetd-ssl'."
+    compliance:
+      - cis: ["2.2.x"]
+      - sentinelproof: ["SP-L-012"]
+    condition: none
+    rules:
+      - 'c:dpkg -l -> r:^ii\s+\S*telnetd'
+
+  - id: 91013
+    title: "Ensure /etc/shadow is not world-readable"
+    description: "Others must have no permission on /etc/shadow."
+    rationale: "/etc/shadow holds the password hashes."
+    remediation: "Run 'chown root:shadow /etc/shadow && chmod 640 /etc/shadow'."
+    compliance:
+      - cis: ["6.1.3"]
+      - sentinelproof: ["SP-L-013"]
+    condition: all
+    rules:
+      - 'c:stat -c %a /etc/shadow -> r:0$'

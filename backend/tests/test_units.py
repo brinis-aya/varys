@@ -1,0 +1,139 @@
+"""Unit tests: port risk, targets, nmap parsing, hashing, drift, passwords."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from app.security import hash_password, verify_password
+from app.services.evidence import GENESIS_HASH, HASHED_FIELDS, classify_drift, compute_hash
+from app.services.scanner.nmap_parser import parse_nmap_xml
+from app.services.scanner.risk_rules import classify_port, evaluate_rules, is_risky
+from app.services.scanner.targets import TargetError, parse_port_list, parse_target
+from app.services.wazuh_client import cis_reference, normalise_result, sentinelproof_id
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+# ---------------------------------------------------------------- port risk (F3)
+@pytest.mark.parametrize("port,level", [(23, "critical"), (3389, "high"), (445, "high"), (21, "high"),
+                                        (2375, "critical"), (443, "info"), (80, "low"), (12345, "info")])
+def test_classify_port(port, level):
+    assert classify_port(port) == level
+
+
+def test_risky_ports():
+    assert is_risky(23) and is_risky(3389)
+    assert not is_risky(443)
+
+
+@pytest.mark.parametrize("bad", [0, 70000, -1])
+def test_classify_port_rejects_invalid(bad):
+    with pytest.raises(ValueError):
+        classify_port(bad)
+
+
+def _by_id(results):
+    return {r.check_id: r for r in results}
+
+
+def test_rules_flag_telnet_and_first_scan_baseline():
+    res = _by_id(evaluate_rules("10.0.0.5", [{"port": 23, "service": "telnet"}, {"port": 443}],
+                                previous_ports=None, ssh_allowed_hosts=set()))
+    assert res["NET-TELNET"].result == "fail"
+    assert "23/tcp" in res["NET-TELNET"].observed
+    assert res["NET-RDP"].result == "pass"
+    assert res["NET-NEW-PORTS"].result == "pass"  # first scan records a baseline
+
+
+def test_rules_detect_new_port():
+    res = _by_id(evaluate_rules("10.0.0.5", [{"port": 22}, {"port": 8080}], previous_ports={22},
+                                ssh_allowed_hosts={"10.0.0.5"}))
+    assert res["NET-NEW-PORTS"].result == "fail"
+    assert "8080" in res["NET-NEW-PORTS"].observed
+    assert res["NET-SSH-UNEXPECTED"].result == "pass"
+
+
+def test_rules_ssh_on_unapproved_host():
+    res = _by_id(evaluate_rules("10.0.0.9", [{"port": 22}], previous_ports=set(), ssh_allowed_hosts={"10.0.0.5"}))
+    assert res["NET-SSH-UNEXPECTED"].result == "fail"
+
+
+# ---------------------------------------------------------------- targets
+def test_parse_target_ok():
+    assert str(parse_target("192.168.56.0/24")) == "192.168.56.0/24"
+    assert parse_target("192.168.1.0/26").num_addresses == 64
+    assert str(parse_target("10.0.0.7")) == "10.0.0.7/32"
+
+
+@pytest.mark.parametrize("bad", ["", "hello", "192.168.1.0/33", "8.8.8.0/24", "10.0.0.0/8", "fe80::/64",
+                                 "192.168.1.1; rm -rf /"])
+def test_parse_target_rejects(bad):
+    with pytest.raises(TargetError):
+        parse_target(bad)
+
+
+def test_parse_target_public_allowed_when_enabled():
+    assert parse_target("8.8.8.8", allow_public=True)
+
+
+def test_port_list():
+    assert parse_port_list("22,80-82, 443") == [22, 80, 81, 82, 443]
+    with pytest.raises(TargetError):
+        parse_port_list("0")
+
+
+# ---------------------------------------------------------------- nmap XML
+def test_parse_nmap_xml():
+    hosts = parse_nmap_xml((FIXTURES / "nmap_sample.xml").read_text())
+    assert [h.ip for h in hosts] == ["192.168.56.10", "192.168.56.20"]
+    bad = hosts[1]
+    assert bad.mac == "08:00:27:AA:BB:CC" and bad.vendor == "Oracle VirtualBox virtual NIC"
+    assert {p.port for p in bad.ports} == {22, 23}
+    assert next(p for p in bad.ports if p.port == 23).service == "telnet"
+    assert hosts[0].hostname == "linux-good.lab"
+
+
+# ---------------------------------------------------------------- hashing & drift
+def _record(**over):
+    base = {k: None for k in HASHED_FIELDS}
+    base.update(source="network", device_id=1, device_ip="10.0.0.1", check_id="NET-TELNET", title="t",
+                result="fail", collected_at="2026-11-20T09:14:03Z", drift="new", prev_hash=GENESIS_HASH)
+    base.update(over)
+    return base
+
+
+def test_hash_is_deterministic_and_sensitive():
+    h1 = compute_hash(_record())
+    assert h1 == compute_hash(_record())
+    assert h1.startswith("sha256:") and len(h1) == 7 + 64
+    assert compute_hash(_record(observed_value="PasswordAuthentication yes")) != \
+        compute_hash(_record(observed_value="PasswordAuthentication yeS"))
+
+
+@pytest.mark.parametrize("old,new,expected", [
+    ("pass", "pass", "unchanged"), ("pass", "fail", "pass_to_fail"),
+    ("fail", "pass", "fail_to_pass"), ("fail", "fail", "unchanged"),
+    (None, "fail", "new"), ("not_applicable", "fail", "changed"),
+])
+def test_drift(old, new, expected):
+    assert classify_drift(old, new) == expected
+
+
+# ---------------------------------------------------------------- passwords
+def test_bcrypt_salted():
+    a, b = hash_password("S3cret-password"), hash_password("S3cret-password")
+    assert a != b
+    assert verify_password("S3cret-password", a) and verify_password("S3cret-password", b)
+    assert not verify_password("wrong", a)
+
+
+# ---------------------------------------------------------------- wazuh parsing
+def test_wazuh_helpers():
+    c = {"result": "failed", "compliance": [{"key": "cis", "value": "5.2.10"},
+                                            {"key": "sentinelproof", "value": "SP-L-001"}]}
+    assert normalise_result(c) == "fail"
+    assert normalise_result({"result": "passed"}) == "pass"
+    assert normalise_result({"result": "not applicable"}) == "not_applicable"
+    assert cis_reference(c) == "5.2.10"
+    assert sentinelproof_id(c) == "SP-L-001"

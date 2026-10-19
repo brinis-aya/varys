@@ -1,0 +1,98 @@
+"""Dashboard summary (F9), network map (F20) and the check catalogue (F21)."""
+from __future__ import annotations
+
+import ipaddress
+from collections import defaultdict
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.deps import get_current_user
+from app.models import Check, Device, Evidence, ScanRun, User
+from app.routers.devices import latest_ports
+from app.routers.evidence import evidence_out
+from app.routers.scans import run_out
+from app.schemas import CheckOut
+from app.services.queries import latest_evidence, result_counts
+from app.services.scanner.risk_rules import SEVERITY_ORDER, device_risk_level, is_risky
+
+router = APIRouter(prefix="/api", tags=["overview"])
+
+
+@router.get("/summary")
+def summary(_: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    devices = db.scalars(select(Device)).all()
+    latest = latest_evidence(db)
+    checks = {c.id: c for c in db.scalars(select(Check))}
+    ports = latest_ports(db)
+    by_source = defaultdict(lambda: {"pass": 0, "fail": 0, "not_applicable": 0, "error": 0})
+    for e in latest:
+        by_source[e.source][e.result] += 1
+    failing = sorted(
+        (e for e in latest if e.result == "fail"),
+        key=lambda e: (-SEVERITY_ORDER.get(checks[e.check_ref_id].severity if e.check_ref_id in checks else "medium", 2),
+                       e.device_ip),
+    )
+    last_runs = {}
+    for kind in ("network", "wazuh"):
+        r = db.scalars(select(ScanRun).where(ScanRun.kind == kind).order_by(ScanRun.id.desc()).limit(1)).first()
+        last_runs[kind] = run_out(r) if r else None
+    last_finished = db.scalar(select(func.max(ScanRun.finished_at)).where(ScanRun.status == "finished"))
+    drift_events = db.scalars(
+        select(Evidence).where(Evidence.drift.in_(("pass_to_fail", "fail_to_pass")))
+        .order_by(Evidence.id.desc()).limit(10)
+    ).all()
+    risky_ports = sum(1 for plist in ports.values() for p in plist if is_risky(p.port))
+    return {
+        "devices": {
+            "total": len(devices),
+            "up": sum(1 for d in devices if d.status == "up"),
+            "down": sum(1 for d in devices if d.status == "down"),
+            "wazuh_agents": sum(1 for d in devices if d.wazuh_agent_id),
+            "at_risk": sum(1 for d in devices if device_risk_level([p.port for p in ports.get(d.id, [])])
+                           in ("high", "critical")),
+        },
+        "checks": result_counts(latest),
+        "by_source": by_source,
+        "risky_ports": risky_ports,
+        "evidence_total": db.scalar(select(func.count()).select_from(Evidence)),
+        "last_scan_at": last_finished,
+        "last_runs": last_runs,
+        "top_failures": [
+            {**evidence_out(e).model_dump(),
+             "severity": checks[e.check_ref_id].severity if e.check_ref_id in checks else None}
+            for e in failing[:10]
+        ],
+        "recent_drift": [evidence_out(e) for e in drift_events],
+    }
+
+
+@router.get("/network/map")
+def network_map(_: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Nodes (devices) grouped by /24 subnet, for the interactive map."""
+    devices = db.scalars(select(Device).order_by(Device.ip)).all()
+    ports = latest_ports(db)
+    fails = defaultdict(int)
+    for e in latest_evidence(db):
+        if e.result == "fail":
+            fails[e.device_id] += 1
+    subnets: dict[str, list[dict]] = defaultdict(list)
+    for d in devices:
+        try:
+            subnet = str(ipaddress.ip_network(f"{d.ip}/24", strict=False))
+        except ValueError:
+            subnet = "wazuh agents (no IP)"
+        plist = [p.port for p in ports.get(d.id, [])]
+        subnets[subnet].append({
+            "id": d.id, "ip": d.ip, "name": d.display_name, "type": d.type, "status": d.status, "os": d.os,
+            "ports": plist, "risk": device_risk_level(plist), "failed": fails[d.id],
+            "wazuh": bool(d.wazuh_agent_id),
+        })
+    return {"subnets": [{"subnet": s, "devices": devs} for s, devs in sorted(subnets.items())]}
+
+
+@router.get("/checks", response_model=list[CheckOut])
+def list_checks(_: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return db.scalars(select(Check).order_by(Check.source, Check.check_id)).all()
