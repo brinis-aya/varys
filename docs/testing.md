@@ -6,6 +6,7 @@
 | API | 401 without token, setup refused after first admin, login throttling, logout revocation, viewer 403, evidence 405, DB triggers, tamper detection, scans, export, AI fallback, schedules, audit log | `pytest tests/test_api.py` | automated |
 | Integration | real Wazuh client + collector against the mock Wazuh API, drift scenario 3 | `pytest tests/test_integration_mock_wazuh.py` | automated |
 | Consistency | Wazuh YAML policies ↔ catalogue ids | `pytest tests/test_policies.py` | automated |
+| Load | /24 scan with 40 hosts, dashboard during scan, 20 concurrent users | throwaway stack | done 2026-10-20, see `docs/lab-results.md` §4 |
 | Integration (lab) | real Wazuh 4.14.9 + real agents: policy results and all scenarios | `bash lab/docker-lab/start.sh`, then the scenario table | done 2026-10-19, see `docs/lab-results.md` |
 | Frontend | main flows by hand | checklist below | manual |
 | Scenario | the 7 lab scenarios | `lab/README.md` | manual + screenshots |

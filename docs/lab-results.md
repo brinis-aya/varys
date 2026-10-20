@@ -65,3 +65,20 @@ Also found and fixed:
 - Windows agent on real Windows (validated against the mock only).
 - Telegram alerts (needs your bot token) and the AI report with a real API key.
 - The VirtualBox lab itself (this PC cannot host it); repeat this table there for the thesis.
+
+## 4. Load test (2026-10-20)
+
+Throwaway stack: SentinelProof + 40 simulated hosts (5 open ports each) on an isolated /24.
+
+| Measure | Result |
+|---|---|
+| Full /24 scan, 42 hosts up, 201 open ports, 504 evidence records | 44–54 s (nmap privileged, service detection) |
+| Dashboard (`/api/summary`) while a scan runs | p50 12–32 ms, p95 ≤ 124 ms: scans never block the dashboard |
+| Integrity check of the whole chain (2 016 records) | 69 ms, valid |
+| 20 users × 20 requests in parallel, **before** fix | 3 req/s, p50 5.3 s, p95 14 s |
+| same, **after** fix | **57 req/s, p50 0.33 s, p95 0.61 s**, 0 errors |
+
+**Bug found and fixed:** SQLite releases Python's GIL on every row it reads; with many
+request threads each row waited for the GIL ("convoy effect"): raw SQLite went from 485 to
+3 queries/s with 10 threads. API requests now take turns on a single lock (SQLite executes
+one query at a time anyway); background scans are not affected (`app/db.py`).
