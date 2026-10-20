@@ -5,7 +5,7 @@ import { useAuth } from "../auth";
 import HashArt from "../components/HashArt";
 import Icon from "../components/icons";
 import ScanButtons from "../components/ScanButtons";
-import { DriftBadge, Empty, ErrorBox, fmtDate, Loading, SeverityBadge, shortHash, Stat, StatusBadge } from "../components/ui";
+import { DriftBadge, Empty, ErrorBox, fmtDate, Loading, SeverityBadge, shortHash, StatusBadge } from "../components/ui";
 import { Gauge, Sparkline } from "../components/viz";
 import { useApi } from "../hooks";
 
@@ -104,7 +104,7 @@ export default function Dashboard() {
       {data && (
         <>
           <div className="grid hero">
-            <div className="card accent" style={{ display: "grid", placeItems: "center", gap: 6 }}>
+            <div className="card hero-gauge" style={{ display: "grid", placeItems: "center", gap: 6 }}>
               <div className="eyebrow" style={{ justifySelf: "start" }}>Posture score</div>
               <Gauge score={data.posture.score} grade={data.posture.grade} />
               <div className="small muted" style={{ textAlign: "center", maxWidth: 280 }}>
@@ -129,23 +129,38 @@ export default function Dashboard() {
           </div>
 
           <div className="grid stats">
-            <Stat label="Devices" value={data.devices.total}
-              sub={`${data.devices.up} online · ${data.devices.wazuh_agents} Wazuh agents`} />
-            <Stat label="At risk" value={data.devices.at_risk} tone={data.devices.at_risk ? "fail" : undefined}
-              sub={`${data.risky_ports} high-risk open ports`} />
-            <div className="card stat">
+            <div className="card stat tone tone-4">
+              <span className="hex">#003447</span>
+              <div className="label">Devices</div>
+              <div className="value">{data.devices.total}</div>
+              <div className="sub">{data.devices.up} online · {data.devices.wazuh_agents} Wazuh agents</div>
+            </div>
+            <div className="card stat tone tone-5">
+              <span className="hex">#E34B26</span>
+              <div className="label">At risk</div>
+              <div className="value">{data.devices.at_risk}</div>
+              <div className="sub">{data.risky_ports} high-risk open ports</div>
+            </div>
+            <div className="card stat tone tone-2">
+              <span className="hex">#49747F</span>
               <div className="label">Checks passed</div>
-              <div className="value" style={{ color: "var(--pass)" }}>{data.checks.pass}</div>
+              <div className="value">{data.checks.pass}</div>
               <div className="sub">pass rate {rateSeries.at(-1) ?? "—"}% today</div>
-              <Sparkline values={passSeries} color="var(--pass)" />
+              <Sparkline values={passSeries} color="currentColor" />
             </div>
-            <div className="card stat">
+            <div className="card stat tone tone-3">
+              <span className="hex">#CDBBB9</span>
               <div className="label">Checks failed</div>
-              <div className="value" style={{ color: data.checks.fail ? "var(--fail)" : undefined }}>{data.checks.fail}</div>
+              <div className="value">{data.checks.fail}</div>
               <div className="sub"><Link to="/evidence?result=fail">See failed evidence →</Link></div>
-              <Sparkline values={failSeries} color="var(--fail)" />
+              <Sparkline values={failSeries} color="currentColor" />
             </div>
-            <Stat label="Evidence records" value={data.evidence_total} sub="hashed · chained · immutable" />
+            <div className="card stat tone tone-1">
+              <span className="hex">#F4EFEE</span>
+              <div className="label">Evidence records</div>
+              <div className="value">{data.evidence_total}</div>
+              <div className="sub">hashed · chained · immutable</div>
+            </div>
           </div>
 
           <div className="grid two">

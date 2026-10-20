@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 // Light/dark preference: remembered per browser (a convenience only, safe to lose).
 function read() {
   try {
-    return localStorage.getItem("sp_theme");
+    return localStorage.getItem("sp_theme_v2");
   } catch {
     return null;
   }
@@ -12,7 +12,8 @@ function read() {
 export function initialTheme() {
   const saved = read();
   if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return "dark"; // the petrol theme is the product's identity; light is opt-in
+
 }
 
 export function applyTheme(t) {
@@ -24,7 +25,7 @@ export function useTheme() {
   useEffect(() => {
     applyTheme(theme);
     try {
-      localStorage.setItem("sp_theme", theme);
+      localStorage.setItem("sp_theme_v2", theme);
     } catch {
       /* private mode */
     }

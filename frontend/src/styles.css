@@ -346,6 +346,95 @@ pre.raw { background: var(--panel-2); border: 1px solid var(--border); border-ra
 .palette li .kind { font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
 kbd { font-family: var(--font-mono); font-size: 0.7rem; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--panel-2); }
 
+/* =====================================================================
+   Palette layer: the five gradients of Mindful Palettes No.164 used as
+   real colour blocks, plus the misty petrol mountains of the reference.
+   ===================================================================== */
+:root {
+  --g1: linear-gradient(180deg, #f4efee, #cdbbb9);
+  --g2: linear-gradient(180deg, #cdbbb9, #49747f);
+  --g3: linear-gradient(180deg, #cdbbb9, #e34b26);
+  --g4: linear-gradient(180deg, #cdbbb9 0%, #49747f 22%, #003447 62%, #441111 100%);
+  --g5: linear-gradient(180deg, #e34b26, #441111);
+  --mountains: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 420' preserveAspectRatio='none'%3E%3Cpath fill='%2349747f' fill-opacity='.22' d='M0 210 C140 150 260 120 380 170 C470 205 560 120 690 110 C820 100 900 190 1010 175 C1130 160 1220 90 1320 105 C1380 115 1420 140 1440 150 V420 H0Z'/%3E%3Cpath fill='%23003447' fill-opacity='.55' d='M0 270 C120 225 230 215 330 245 C450 280 520 210 640 205 C760 200 860 270 980 255 C1100 240 1190 190 1300 200 C1370 206 1410 225 1440 232 V420 H0Z'/%3E%3Cpath fill='%23012633' fill-opacity='.85' d='M0 330 C150 300 250 300 370 320 C500 342 600 290 730 292 C860 294 950 340 1080 330 C1200 320 1300 290 1440 300 V420 H0Z'/%3E%3C/svg%3E");
+}
+
+/* page: petrol sky, warm oxblood haze, mountains along the bottom */
+body::before {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 46vh; z-index: -1; pointer-events: none;
+  background: var(--mountains) bottom / 100% 100% no-repeat;
+}
+:root[data-theme="light"] body::before { opacity: 0.35; }
+.app, .auth-screen { position: relative; z-index: 0; }
+
+/* sidebar = Gradient 04 (rose → slate → petrol → oxblood) */
+:root:not([data-theme="light"]) .sidebar {
+  background:
+    linear-gradient(180deg, rgba(205, 187, 185, 0.16) 0%, rgba(73, 116, 127, 0.28) 22%, rgba(0, 52, 71, 0.75) 60%, rgba(68, 17, 17, 0.9) 100%),
+    #012633;
+  border-right: 1px solid rgba(205, 187, 185, 0.18);
+}
+:root:not([data-theme="light"]) .nav a.active { background: linear-gradient(90deg, rgba(227, 75, 38, 0.32), rgba(227, 75, 38, 0.04)); }
+:root:not([data-theme="light"]) .brand small { color: var(--rose); }
+
+/* cards: petrol glass with a rose hairline */
+:root:not([data-theme="light"]) .card:not(.tone):not(.hero-gauge) {
+  background: linear-gradient(180deg, rgba(10, 66, 87, 0.55), rgba(0, 38, 51, 0.72));
+  border-color: rgba(205, 187, 185, 0.16);
+}
+
+/* gradient strips (stat cards and hero) */
+.card.tone { border: none; box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.7); overflow: hidden; }
+.card.tone .label, .card.tone .sub, .card.tone .sub a { color: inherit; opacity: 0.8; }
+.card.tone .value { color: inherit !important; }
+.card.tone::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.18; mix-blend-mode: overlay;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1px); background-size: 3px 3px;
+}
+.card.tone-1 { background: var(--g1); color: #003447; }
+.card.tone-2 { background: var(--g2); color: #002b3a; }
+.card.tone-3 { background: var(--g3); color: #3a0f0f; }
+.card.tone-4 { background: var(--g4); color: #f4efee; }
+.card.tone-5 { background: var(--g5); color: #f4efee; }
+.card.tone .hex { position: absolute; top: 12px; right: 14px; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.12em; opacity: 0.7; }
+.card.tone .spark path, .card.tone .spark circle { stroke: currentColor; }
+
+/* posture hero card = Gradient 04 with a vermilion glow */
+.card.hero-gauge {
+  background:
+    radial-gradient(420px 260px at 50% 110%, rgba(227, 75, 38, 0.45), transparent 70%),
+    var(--g4);
+  border: none; color: #f4efee;
+}
+:root .card.hero-gauge .eyebrow { color: #003447; opacity: 0.9; }
+.card.hero-gauge .small.muted { color: rgba(244, 239, 238, 0.75); }
+
+/* eyebrows and headings pick up the palette */
+:root:not([data-theme="light"]) .eyebrow { color: #f08a6c; }
+:root:not([data-theme="light"]) h1 {
+  background: linear-gradient(90deg, #f4efee, #cdbbb9 70%, #e8a08d);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* table headers and rows warmer */
+:root:not([data-theme="light"]) th { color: #cdbbb9; }
+:root:not([data-theme="light"]) tr.clickable:hover td { background: rgba(227, 75, 38, 0.07); }
+
+/* login / setup: big palette orbs over the mountains */
+.auth-screen .orb { opacity: 0.55; }
+
+/* light theme = Gradient 01 (cream → dusty rose), not white */
+:root[data-theme="light"] body {
+  background:
+    radial-gradient(900px 480px at 100% 0%, rgba(227, 75, 38, 0.1), transparent 60%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(180deg, #f4efee, #cdbbb9);
+  background-attachment: fixed;
+}
+:root[data-theme="light"] .sidebar { background: linear-gradient(180deg, rgba(244, 239, 238, 0.85), rgba(205, 187, 185, 0.85)); }
+:root[data-theme="light"] .card:not(.tone):not(.hero-gauge) { background: rgba(244, 239, 238, 0.72); border-color: rgba(0, 52, 71, 0.12); }
+
 @media (max-width: 1100px) { .grid.hero { grid-template-columns: 1fr; } }
 @media (max-width: 900px) {
   .app { flex-direction: column; }
