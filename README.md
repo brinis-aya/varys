@@ -150,6 +150,7 @@ sentinelproof/
 - [Architecture](docs/architecture.md) · [Evidence format and data model](docs/evidence-format.md)
 - [API](docs/api.md) · [Check catalogue](docs/check-catalogue.md)
 - [Security checklist (section 11)](docs/security-checklist.md) · [Testing (section 12)](docs/testing.md)
+- [Defense Q&A](docs/defense-qa.md) · [Glossary](docs/glossary.md) · [Thesis kit](docs/thesis-kit.md) · [Screenshots](docs/screenshots/)
 - [Lab and scenarios](lab/README.md) · [Docker lab](lab/docker-lab/README.md) · [Lab results](docs/lab-results.md) · [Wazuh](wazuh/README.md) · [Demo script](docs/demo-script.md)
 
 ## Team workflow

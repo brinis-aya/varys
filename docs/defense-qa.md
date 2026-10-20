@@ -1,0 +1,22 @@
+# Defense: 15 likely questions (section 14)
+
+Prepared answers to rehearse. Put them in your own words for the defense; every answer
+points to where the proof is in the project.
+
+| # | Question | Short answer | Proof in the project |
+|---|---|---|---|
+| 1 | Why use Wazuh instead of writing your own server checks? | Wazuh is a mature, free, widely used engine with an agent model and CIS policies. Re-writing it would take the whole year and be less reliable. We add what it lacks: one view with the network, tamper-evident evidence, audit export, alerts on drift. | `wazuh/`, `docs/architecture.md` |
+| 2 | How can you prove an evidence record was not forged or changed? | Four layers: no update/delete route (405), the ORM refuses changes, database triggers refuse UPDATE/DELETE, and every record has a SHA-256 hash that also includes the previous record's hash (a chain). Any change breaks the hash of that record and the chain after it. | `docs/evidence-format.md`, tests `test_evidence_cannot_be_modified`, `test_tampering_is_detected` |
+| 3 | Someone with full access to the server could rebuild the whole chain. Isn't that a weakness? | Yes, and we say it. Mitigation (future work): publish the head hash regularly (e-mail, printed in each export, or an RFC 3161 timestamping authority) so a rebuilt chain no longer matches what was published. | `docs/evidence-format.md` ("Limitation") |
+| 4 | What about false positives? | Every record shows expected vs observed and the raw output, so a person can judge. Checks are few and were validated on a real Wazuh 4.14.9 (two rule bugs found and fixed). SSH is checked against an allow-list, and phantom hosts behind NAT are filtered. | `docs/lab-results.md`, `drop_nat_phantoms` |
+| 5 | Is scanning a network legal? | Only networks you own or are authorised in writing to scan. The app refuses public ranges by default, limits scan size, and the README says it. All our tests ran in an isolated lab. | `README.md` "Legal and ethical use", `targets.py` |
+| 6 | What happens if a device is switched off during a scan? | Host timeouts; the scan finishes, the device is marked offline, nothing crashes. Tested. | `test_switched_off_agent_marked_down`, `docs/lab-results.md` |
+| 7 | How do you secure your own application? | bcrypt passwords, JWT that expires in 1 h, roles checked on the backend, login throttling, HTTPS, CORS, Pydantic input validation, no shell with user text for nmap, least-privilege containers, no secrets in Git, dependency audits. | `docs/security-checklist.md` |
+| 8 | How does it make money? | Free self-hosted core; paid subscription for alerts, AI reports, report templates and support; one-time licence for IT service providers (MSPs) who install it for several small clients. | business model chapter |
+| 9 | Who is the target customer? | Small organisations without a security team (SMEs, schools, clinics, accounting firms) that must prove compliance to an auditor or insurer. | introduction / business chapter |
+| 10 | How is this different from Vanta or Drata? | Those are cloud SaaS, expensive, aimed at SaaS companies, and need access to your systems. SentinelProof is self-hosted (we never access client systems), covers the local network too, and is affordable. | state of the art chapter |
+| 11 | Why SQLite and not a "real" database? | Zero administration for a small client. Switching to PostgreSQL is one setting, and the full test suite passes on both. | `docs/testing.md`, `.env.example` |
+| 12 | What data does the AI see? | Only check titles, results, severities and device names. Never IP addresses, raw outputs or secrets. The exact data sent is stored with each report. Without a key, a deterministic summary is used. | `services/ai_report.py`, test `test_ai_report_fallback_without_key` |
+| 13 | How do you detect that a setting changed? | Each new record is compared with the previous record of the same device and check: pass→fail is a regression (alert), fail→pass is a fix. New open ports are detected the same way. | `classify_drift`, lab scenarios 3, 6, 7 |
+| 14 | How long does a scan take, and does it block the app? | Scans run in the background (the API answers immediately). A /24 lab network takes under a minute with nmap; an empty /24 behind NAT about 1.5 minutes. | `scan_runner.py`, `docs/lab-results.md` |
+| 15 | What would you do with more time? | Windows agent tested on real Windows, more CIS checks per OS, anchoring the hash chain externally, multi-site support, a PDF report template for auditors, SSO login. | conclusion chapter |
