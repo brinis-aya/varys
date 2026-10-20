@@ -123,7 +123,7 @@ code, .mono { font-family: var(--font-mono); font-size: 0.8rem; }
   border-right: 1px solid var(--border); backdrop-filter: blur(14px);
 }
 .brand { display: flex; align-items: center; gap: 11px; color: var(--text); font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; padding: 0 8px 22px; }
-.brand .mark { width: 32px; height: 32px; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--primary) 55%, transparent)); }
+.brand .mark { flex-shrink: 0; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--primary) 45%, transparent)); }
 .brand small { display: block; font-family: var(--font-mono); font-size: 0.6rem; font-weight: 500; letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav a {

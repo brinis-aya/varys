@@ -34,7 +34,7 @@ export default function Login() {
     <AuthShell>
       <form className="card accent auth-card form" onSubmit={submit}>
         <div className="brand">
-          <LogoMark /> SentinelProof
+          <LogoMark size={44} /> SentinelProof
         </div>
         <p className="tagline">Timestamped, tamper-evident proof of every security check.</p>
         <h2>Sign in</h2>

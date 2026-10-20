@@ -30,18 +30,36 @@ export default function Icon({ name, size = 18, ...rest }) {
   );
 }
 
+// Shield with a network of linked nodes: the network (scanner) inside the protection
+// (evidence). Drawn on a 64x64 grid so it stays sharp from favicon to login screen.
+const LOGO_NODES = [
+  [31, 6, 3.4], [8, 20, 3.4], [42.5, 14.5, 3.0], [55, 21, 3.4], [22.5, 26.5, 3.6],
+  [38, 37, 4.4], [45.5, 41.5, 3.2], [17, 44, 3.4], [32.5, 57.5, 3.2],
+];
+const LOGO_EDGES = [
+  [0, 4], [1, 4], [4, 2], [2, 3], [2, 5], [4, 5], [5, 6], [6, 3], [4, 7], [7, 8], [5, 8], [6, 8],
+];
+export const LOGO_SHIELD = "M31 6 Q19 11 8 20 C8 38 18 53 32 61 C46 53 56 38 55 21 Q44 12 31 6 Z";
+
 export function LogoMark({ size = 32 }) {
   return (
-    <svg className="mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+    <svg className="mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <defs>
-        <linearGradient id="spg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#cdbbb9" />
-          <stop offset="0.55" stopColor="#e34b26" />
-          <stop offset="1" stopColor="#441111" />
+        <linearGradient id="sp-logo" x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0" stopColor="#f0603a" />
+          <stop offset="0.6" stopColor="#e34b26" />
+          <stop offset="1" stopColor="#b8361c" />
         </linearGradient>
       </defs>
-      <path d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7z" fill="url(#spg)" />
-      <path d="M10.5 16.5l3.5 3.5 7.5-8" fill="none" stroke="#f4efee" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <g stroke="url(#sp-logo)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={LOGO_SHIELD} strokeWidth="2.6" />
+        {LOGO_EDGES.map(([a, b]) => (
+          <line key={`${a}-${b}`} x1={LOGO_NODES[a][0]} y1={LOGO_NODES[a][1]} x2={LOGO_NODES[b][0]} y2={LOGO_NODES[b][1]} strokeWidth="1.8" />
+        ))}
+      </g>
+      <g fill="url(#sp-logo)">
+        {LOGO_NODES.map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />)}
+      </g>
     </svg>
   );
 }

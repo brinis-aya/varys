@@ -18,7 +18,7 @@ export default function Layout({ children }) {
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <LogoMark />
+          <LogoMark size={38} />
           <div>
             SentinelProof
             <small>evidence, not screenshots</small>
