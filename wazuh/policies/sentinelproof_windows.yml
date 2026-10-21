@@ -1,4 +1,6 @@
 # SentinelProof - MVP check set for Windows 10/11 (Wazuh SCA policy).
+# Rules use language-independent sources (secedit keys, well-known SIDs), as in Wazuh's
+# official CIS policy, so they work on French or other non-English Windows.
 # CIS ids refer to the CIS Microsoft Windows 11 Enterprise Benchmark v3.0.0; verify them
 # against the benchmark version you use. `sentinelproof: SP-W-xxx` maps to the catalogue.
 
@@ -60,7 +62,7 @@ checks:
       - sentinelproof: ["SP-W-004"]
     condition: all
     rules:
-      - 'c:net accounts -> n:Minimum password length:\s+(\d+) compare >= 14'
+      - 'c:powershell secedit /export /cfg $env:TEMP\secpol.cfg; Get-Content $env:TEMP\secpol.cfg | Select-String "MinimumPasswordLength"; Remove-Item $env:TEMP\secpol.cfg -> n:MinimumPasswordLength = (\d+) compare >= 14'
 
   - id: 92005
     title: "Account lockout threshold is between 1 and 5 attempts"
@@ -71,8 +73,8 @@ checks:
       - sentinelproof: ["SP-W-005"]
     condition: all
     rules:
-      - 'c:net accounts -> n:Lockout threshold:\s+(\d+) compare >= 1'
-      - 'c:net accounts -> n:Lockout threshold:\s+(\d+) compare <= 5'
+      - 'c:powershell secedit /export /cfg $env:TEMP\secpol.cfg; Get-Content $env:TEMP\secpol.cfg | Select-String "LockoutBadCount"; Remove-Item $env:TEMP\secpol.cfg -> n:LockoutBadCount = (\d+) compare <= 5'
+      - 'c:powershell secedit /export /cfg $env:TEMP\secpol.cfg; Get-Content $env:TEMP\secpol.cfg | Select-String "LockoutBadCount"; Remove-Item $env:TEMP\secpol.cfg -> n:LockoutBadCount = (\d+) compare > 0'
 
   - id: 92006
     title: "Windows Update service is not disabled"
@@ -117,7 +119,7 @@ checks:
       - sentinelproof: ["SP-W-009"]
     condition: all
     rules:
-      - 'c:net user guest -> r:Account active\s+No'
+      - 'c:powershell -NoProfile -Command "[bool](Get-CimInstance -Query ''SELECT * FROM Win32_UserAccount WHERE LocalAccount = TRUE AND SID LIKE ''''S-1-5-21-%-501'''''' | Where-Object -Property Disabled)" -> r:True'
 
   - id: 92010
     title: "Microsoft Defender real-time protection is on"

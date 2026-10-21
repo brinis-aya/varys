@@ -62,7 +62,7 @@ Also found and fixed:
 
 ## Not covered
 
-- Windows agent on real Windows (validated against the mock only).
+- Windows rules were checked on a real Windows 11 with a read-only evaluator (§5), not yet with a Wazuh agent.
 - Telegram alerts (needs your bot token) and the AI report with a real API key.
 - The VirtualBox lab itself (this PC cannot host it); repeat this table there for the thesis.
 
@@ -82,3 +82,26 @@ Throwaway stack: SentinelProof + 40 simulated hosts (5 open ports each) on an is
 request threads each row waited for the GIL ("convoy effect"): raw SQLite went from 485 to
 3 queries/s with 10 threads. API requests now take turns on a single lock (SQLite executes
 one query at a time anyway); background scans are not affected (`app/db.py`).
+
+## 5. Windows policy on a real Windows 11 (2026-10-21)
+
+`lab/windows-policy-check.py` evaluates the SentinelProof Windows rules read-only on the
+machine (registry reads and read-only commands, nothing installed or changed).
+
+| Check | Result on the test PC | Verdict |
+|---|---|---|
+| SP-W-001/002/003 firewall profiles on | pass | rules correct |
+| SP-W-004 minimum password length ≥ 14 | fail (actual: 0) | real weakness |
+| SP-W-005 lockout threshold 1–5 | fail (actual: 10) | real weakness |
+| SP-W-006 Windows Update not disabled | pass | rule correct |
+| SP-W-007 RDP requires NLA | pass | rule correct |
+| SP-W-008 SMBv1 disabled | pass (via PowerShell, registry value absent) | rule correct |
+| SP-W-009 guest account disabled | **fail → pass after fix** | rule bug fixed |
+| SP-W-010 Defender real-time on | pass | rule correct |
+| SP-W-011 security log ≥ 192 MB | fail (actual: 20 MB) | real weakness |
+
+**Bug found and fixed:** SP-W-009 used `net user guest`, which fails when the guest account
+has another name (localised or renamed Windows) and whose output is English-only. SP-W-004/005
+parsed the English output of `net accounts`. All three now use language-independent sources
+as in Wazuh's official CIS policy: `secedit` keys and the guest account's well-known SID (-501).
+`secedit` needs administrator rights; the Wazuh agent runs as SYSTEM.
