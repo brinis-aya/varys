@@ -6,7 +6,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.db import get_db, locked_session
 from app.models import User
 from app.security import decode_access_token
 
@@ -19,10 +19,7 @@ _UNAUTHORIZED = HTTPException(
 )
 
 
-def get_current_user(
-    creds: HTTPAuthorizationCredentials | None = Depends(bearer),
-    db: Session = Depends(get_db),
-) -> User:
+def _user_from_token(creds: HTTPAuthorizationCredentials | None, db: Session) -> User:
     if creds is None or creds.scheme.lower() != "bearer":
         raise _UNAUTHORIZED
     try:
@@ -33,6 +30,22 @@ def get_current_user(
     user = db.get(User, user_id)
     if user is None or not user.is_active or payload.get("tv") != user.token_version:
         raise _UNAUTHORIZED
+    return user
+
+
+def get_current_user(
+    creds: HTTPAuthorizationCredentials | None = Depends(bearer),
+    db: Session = Depends(get_db),
+) -> User:
+    return _user_from_token(creds, db)
+
+
+def require_admin_short(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> User:
+    """Admin check that does not keep the database lock for the whole request."""
+    with locked_session() as db:
+        user = _user_from_token(creds, db)
+    if user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin role required")
     return user
 
 

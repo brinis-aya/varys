@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from sqlalchemy import create_engine, event
@@ -52,8 +53,10 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 _request_lock = threading.Lock() if engine.dialect.name == "sqlite" else None
 
 
-def get_db() -> Iterator[Session]:
-    """FastAPI dependency: one session per request."""
+@contextmanager
+def locked_session() -> Iterator[Session]:
+    """A session that takes the request lock only while it is open. Use it for short
+    database steps inside long requests (e.g. AI reports) instead of `get_db`."""
     if _request_lock is not None:
         _request_lock.acquire()
     db = SessionLocal()
@@ -63,6 +66,12 @@ def get_db() -> Iterator[Session]:
         db.close()
         if _request_lock is not None:
             _request_lock.release()  # threading.Lock may be released from another thread
+
+
+def get_db() -> Iterator[Session]:
+    """FastAPI dependency: one session per request."""
+    with locked_session() as db:
+        yield db
 
 
 def run_migrations(url: str | None = None) -> None:

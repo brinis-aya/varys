@@ -70,6 +70,17 @@ the host network:
 docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d --build
 ```
 
+### Free local AI for reports (optional)
+
+```bash
+docker compose --profile ai up -d
+docker compose exec ollama ollama pull qwen2.5:3b
+```
+Then set `OLLAMA_URL=http://ollama:11434` in `.env` and run `docker compose up -d`. Reports are
+written by a small model running on this machine (about 2 minutes on a laptop CPU): free, offline,
+and no report data leaves the network. Order of use: Claude (if configured) → local model → built-in summary.
+A small model can make small wording mistakes; `qwen2.5:7b` writes better but is slower.
+
 ### Connect Wazuh
 
 Deploy Wazuh and the SentinelProof SCA policies as described in [`wazuh/README.md`](wazuh/README.md),
@@ -88,7 +99,8 @@ Everything is optional; copy `.env.example` to `.env` to change defaults. Main s
 | `SCAN_ALLOW_PUBLIC` / `SCAN_MAX_HOSTS` | false / 1024 | scanning guard rails |
 | `SSH_ALLOWED_HOSTS` | empty | hosts where SSH is expected |
 | `WAZUH_URL`, `WAZUH_USER`, `WAZUH_PASSWORD` | empty | also editable in the UI |
-| `ANTHROPIC_API_KEY`, `AI_MODEL` | empty, `claude-opus-5-5` | AI report; without a key a deterministic summary is used |
+| `ANTHROPIC_API_KEY`, `AI_MODEL` | empty, `claude-opus-5-5` | AI report with Claude (needs API credits) |
+| `OLLAMA_URL`, `OLLAMA_MODEL` | empty, `qwen2.5:3b` | **free local AI** for reports (`--profile ai`); used when Claude is not set or fails. Without either, a deterministic summary is used |
 | `SMTP_*`, `TELEGRAM_*` | empty | alert defaults, also editable in the UI |
 | `HTTPS_PORT`, `SERVER_NAME` | 8443, localhost | frontend |
 

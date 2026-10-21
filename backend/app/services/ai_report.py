@@ -11,6 +11,8 @@ import json
 import logging
 from collections import Counter, defaultdict
 
+import httpx
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -30,7 +32,10 @@ SYSTEM_PROMPT = (
     "each naming the device and why it matters in one sentence), '## Changes during the period' "
     "(regressions and fixes), and '## Recommended next steps' (at most 5 concrete actions). Use "
     "plain language a non-expert manager understands. Only use facts present in the JSON; do not "
-    "invent devices, numbers or vulnerabilities."
+    "invent devices, numbers or vulnerabilities. Important: each check title describes the SECURE, "
+    "expected state (for example 'Telnet is not exposed' or 'No pending security updates'); result "
+    "'fail' means that secure state is NOT met (Telnet IS exposed, security updates ARE pending). "
+    "Use the pass rate given in totals.pass_rate_percent; do not compute your own percentages."
 )
 
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -67,7 +72,8 @@ def build_input(db: Session, period_from: str, period_to: str) -> dict:
     )
     return {
         "period": {"from": period_from, "to": period_to},
-        "totals": {"devices": len(per_device), "checks": sum(counts.values()), **dict(counts)},
+        "totals": {"devices": len(per_device), "checks": sum(counts.values()), **dict(counts),
+                   "pass_rate_percent": round(100 * counts["pass"] / max(1, counts["pass"] + counts["fail"]))},
         "failing_checks": failing[:150],
         "changes": [
             {"device": dev_name(e.device_id), "check": e.check_id, "title": e.title, "change": e.drift,
@@ -114,32 +120,76 @@ def fallback_summary(data: dict) -> str:
     return "\n".join(lines)
 
 
-def generate(data: dict) -> tuple[str, str, bool]:
-    """Return (markdown, model, used_fallback)."""
+def _claude(data: dict) -> tuple[str, str] | None:
     s = get_settings()
     if not s.anthropic_api_key:
-        return fallback_summary(data), "fallback", True
-    try:
-        import anthropic
+        return None
+    import anthropic
 
-        client = anthropic.Anthropic(api_key=s.anthropic_api_key, timeout=s.ai_timeout_seconds, max_retries=2)
-        response = client.beta.messages.create(
-            model=s.ai_model,
-            max_tokens=16000,
-            system=SYSTEM_PROMPT,
-            output_config={"effort": "low"},
-            # On a policy decline, the API re-runs the request on a fallback model.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            messages=[{"role": "user", "content": "Security check results:\n" + json.dumps(data, indent=1)}],
-        )
-        if response.stop_reason == "refusal":
-            log.warning("AI report request declined; using the deterministic summary")
-            return fallback_summary(data), "fallback", True
-        text = "".join(b.text for b in response.content if b.type == "text").strip()
-        if not text:
-            return fallback_summary(data), "fallback", True
-        return text, response.model, False
-    except Exception as exc:  # noqa: BLE001 - any API problem falls back, never breaks the page
-        log.warning("AI report failed (%s); using the deterministic summary", exc.__class__.__name__)
-        return fallback_summary(data), "fallback", True
+    client = anthropic.Anthropic(api_key=s.anthropic_api_key, timeout=s.ai_timeout_seconds, max_retries=2)
+    response = client.beta.messages.create(
+        model=s.ai_model,
+        max_tokens=16000,
+        system=SYSTEM_PROMPT,
+        output_config={"effort": "low"},
+        # On a policy decline, the API re-runs the request on a fallback model.
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        messages=[{"role": "user", "content": "Security check results:\n" + json.dumps(data, indent=1)}],
+    )
+    if response.stop_reason == "refusal":
+        log.warning("AI report request declined by Claude")
+        return None
+    text = "".join(b.text for b in response.content if b.type == "text").strip()
+    return (text, response.model) if text else None
+
+
+def _local(data: dict) -> tuple[str, str] | None:
+    """Free, self-hosted model through Ollama: the data never leaves the client's network."""
+    s = get_settings()
+    if not s.ollama_url:
+        return None
+    # Small local models have a short context: send the most important part only.
+    compact = dict(data, failing_checks=data["failing_checks"][:40], changes=data["changes"][-30:],
+                   devices=data["devices"][:40])
+    r = httpx.post(
+        s.ollama_url.rstrip("/") + "/api/chat",
+        json={
+            "model": s.ollama_model,
+            "stream": False,
+            "options": {"temperature": 0.2, "num_ctx": 8192},
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": "Security check results:\n" + json.dumps(compact, indent=1)},
+            ],
+        },
+        timeout=s.ollama_timeout_seconds,
+    )
+    r.raise_for_status()
+    text = (r.json().get("message") or {}).get("content", "").strip()
+    return (text, f"{s.ollama_model} (local)") if text else None
+
+
+def generate(data: dict) -> tuple[str, str, bool]:
+    """Return (markdown, model, used_fallback).
+
+    Provider chain: Claude (if a key is set) -> local model via Ollama (if configured) ->
+    deterministic summary. Any error simply moves to the next step, so the page never breaks.
+    """
+    for name, provider in (("Claude", _claude), ("local model", _local)):
+        try:
+            result = provider(data)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("AI report via %s failed (%s: %s)", name, exc.__class__.__name__, str(exc)[:200])
+            continue
+        if result:
+            return result[0], result[1], False
+    return fallback_summary(data), "fallback", True
+
+
+def status() -> dict:
+    s = get_settings()
+    chain = ["Claude " + s.ai_model] if s.anthropic_api_key else []
+    if s.ollama_url:
+        chain.append(f"local {s.ollama_model}")
+    return {"configured": bool(chain), "model": " → ".join(chain + ["built-in summary"])}

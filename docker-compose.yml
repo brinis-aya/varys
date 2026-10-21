@@ -3,6 +3,7 @@
 # Optional profiles:
 #   --profile demo      mock Wazuh API + two demo target machines on 10.66.0.0/24 (no lab needed)
 #   --profile postgres  PostgreSQL instead of SQLite (also set DATABASE_URL, see .env.example)
+#   --profile ai        free local AI model for reports (Ollama); set OLLAMA_URL=http://ollama:11434
 #
 # Scan only networks you own or are authorised to scan.
 
@@ -45,6 +46,18 @@ services:
       - "${HTTP_PORT:-8080}:80"
     volumes:
       - sp-certs:/etc/nginx/certs
+    networks:
+      - internal
+
+  # Free, self-hosted AI for the reports: report data never leaves this machine.
+  # First start: docker compose --profile ai up -d, then
+  #   docker compose exec ollama ollama pull qwen2.5:3b
+  ollama:
+    profiles: [ai]
+    image: ollama/ollama:0.40.6
+    restart: unless-stopped
+    volumes:
+      - sp-ollama:/root/.ollama
     networks:
       - internal
 
@@ -107,5 +120,6 @@ networks:
 
 volumes:
   sp-data:
+  sp-ollama:
   sp-certs:
   sp-pg:

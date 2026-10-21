@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     ai_model: str = "claude-opus-5-5"
     ai_timeout_seconds: float = 60.0
+    # Free local model (Ollama). Empty URL disables it. With the compose "ai" profile:
+    # OLLAMA_URL=http://ollama:11434
+    ollama_url: str = ""
+    ollama_model: str = "qwen2.5:3b"
+    ollama_timeout_seconds: float = 240.0
 
     # Alerts (defaults; can be overridden from the Settings page)
     smtp_host: str = ""
