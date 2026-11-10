@@ -30,7 +30,7 @@ function Summary({ run }) {
       {s.agents} agents · {s.passed} pass / {s.failed} fail / {s.not_applicable} n/a
       {s.regressions > 0 && <strong style={{ color: "var(--fail)" }}> · {s.regressions} regression(s)</strong>}
       {s.agents_without_sentinelproof_policy?.length > 0 && (
-        <div className="small muted">No SentinelProof policy on: {s.agents_without_sentinelproof_policy.join(", ")}</div>
+        <div className="small muted">No Varys policy on: {s.agents_without_sentinelproof_policy.join(", ")}</div>
       )}
     </span>
   );

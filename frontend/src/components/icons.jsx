@@ -19,6 +19,13 @@ const P = {
   grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
+  wrench: "M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 1.3-1.3a4 4 0 0 0-5-5L3 10l3-3 3 3 1.3-1.3a4 4 0 0 0 4.4-2.4z",
+  bug: "M8 9h8v7a4 4 0 0 1-8 0zM9 9V7a3 3 0 0 1 6 0v2M4 13h4M16 13h4M5 19l3-2M19 19l-3-2M5 7l3 2M19 7l-3 2",
+  badge: "M12 2l2.4 2.2 3.2-.4.8 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.8 3.1-3.2-.4L12 22l-2.4-2.2-3.2.4-.8-3.1-2.8-1.6 1.2-3-1.2-3 2.8-1.6.8-3.1 3.2.4zM9 12l2 2 4-4",
+  plus: "M12 5v14M5 12h14",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  anchor: "M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 8v13M5 12H3a9 9 0 0 0 18 0h-2M8 11h8",
+  share: "M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4",
 };
 
 export default function Icon({ name, size = 18, ...rest }) {
@@ -30,36 +37,23 @@ export default function Icon({ name, size = 18, ...rest }) {
   );
 }
 
-// Shield with a network of linked nodes: the network (scanner) inside the protection
-// (evidence). Drawn on a 64x64 grid so it stays sharp from favicon to login screen.
-const LOGO_NODES = [
-  [31, 6, 3.4], [8, 20, 3.4], [42.5, 14.5, 3.0], [55, 21, 3.4], [22.5, 26.5, 3.6],
-  [38, 37, 4.4], [45.5, 41.5, 3.2], [17, 44, 3.4], [32.5, 57.5, 3.2],
-];
-const LOGO_EDGES = [
-  [0, 4], [1, 4], [4, 2], [2, 3], [2, 5], [4, 5], [5, 6], [6, 3], [4, 7], [7, 8], [5, 8], [6, 8],
-];
-export const LOGO_SHIELD = "M31 6 Q19 11 8 20 C8 38 18 53 32 61 C46 53 56 38 55 21 Q44 12 31 6 Z";
+// Varys mark: a V formed by two horn-shaped wings. Drawn on a 200x200 grid, filled with a
+// vermilion -> deep red gradient (palette No.164) so it reads on dark and light themes.
+export const LOGO_PATH =
+  "M72 4 C28 22 2 70 10 116 C13 136 20 152 30 168 L40 132 L60 144 L100 197 L140 144 L160 132 L170 168 " +
+  "C180 152 187 136 190 116 C198 70 172 22 128 4 C150 28 152 62 133 85 L100 124 L67 85 C48 62 50 28 72 4 Z";
 
 export function LogoMark({ size = 32 }) {
   return (
-    <svg className="mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <svg className="mark" width={size} height={size} viewBox="0 0 200 200" aria-hidden="true">
       <defs>
-        <linearGradient id="sp-logo" x1="0" y1="0" x2="0.4" y2="1">
+        <linearGradient id="varys-logo" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#f0603a" />
-          <stop offset="0.6" stopColor="#e34b26" />
-          <stop offset="1" stopColor="#b8361c" />
+          <stop offset="0.55" stopColor="#e34b26" />
+          <stop offset="1" stopColor="#8a2814" />
         </linearGradient>
       </defs>
-      <g stroke="url(#sp-logo)" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d={LOGO_SHIELD} strokeWidth="2.6" />
-        {LOGO_EDGES.map(([a, b]) => (
-          <line key={`${a}-${b}`} x1={LOGO_NODES[a][0]} y1={LOGO_NODES[a][1]} x2={LOGO_NODES[b][0]} y2={LOGO_NODES[b][1]} strokeWidth="1.8" />
-        ))}
-      </g>
-      <g fill="url(#sp-logo)">
-        {LOGO_NODES.map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />)}
-      </g>
+      <path d={LOGO_PATH} fill="url(#varys-logo)" />
     </svg>
   );
 }

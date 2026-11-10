@@ -1,6 +1,7 @@
 """Evidence browser (F7), verification and export (F8). Records are read-only."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -129,13 +130,13 @@ def export_evidence(
           detail=f"{format}, {len(rows)} records, from={date_from} to={date_to}")
     if format == "csv":
         return Response(export.to_csv(rows), media_type="text/csv; charset=utf-8",
-                        headers={"Content-Disposition": f'attachment; filename="sentinelproof-evidence-{stamp}.csv"'})
+                        headers={"Content-Disposition": f'attachment; filename="varys-evidence-{stamp}.csv"'})
     filters = ", ".join(f"{k}={v}" for k, v in
                         {"device_id": device_id, "result": result, "source": source}.items() if v is not None)
     period = f"{_normalise_date(date_from, False) or 'beginning'} to {_normalise_date(date_to, True) or 'now'}"
     pdf = export.to_pdf(rows, period=period, filters=filters, chain=verify_chain(db), generated_by=user.username)
     return Response(pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="sentinelproof-evidence-{stamp}.pdf"'})
+                    headers={"Content-Disposition": f'attachment; filename="varys-evidence-{stamp}.pdf"'})
 
 
 def _lookup(db: Session, evidence_id: str) -> Evidence:
@@ -157,6 +158,7 @@ def get_evidence(evidence_id: str, _: User = Depends(get_current_user), db: Sess
         **evidence_out(e).model_dump(), raw_output=e.raw_output, hash_valid=verify_record(e),
         computed_hash=compute_hash(record_fields(e)), severity=c.severity if c else None,
         rationale=c.rationale if c else None, remediation=c.remediation if c else None,
+        fix_commands=json.loads(c.fix_commands) if c is not None and c.fix_commands else None,
     )
 
 

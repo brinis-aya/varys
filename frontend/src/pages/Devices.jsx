@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Icon from "../components/icons";
 import { DeviceStatus, Empty, ErrorBox, fmtDate, Loading, SeverityBadge } from "../components/ui";
 import { RiskRing } from "../components/viz";
+import { CriticalityBadge } from "../components/fix";
 import { useApi } from "../hooks";
 
 export function DeviceTable({ devices }) {
@@ -26,7 +27,8 @@ export function DeviceTable({ devices }) {
           {devices.map((d) => (
             <tr key={d.id} className="clickable" onClick={() => navigate(`/devices/${d.id}`)}>
               <td>
-                <strong>{d.wazuh_agent_name || d.hostname || d.ip}</strong>
+                <strong>{d.wazuh_agent_name || d.hostname || d.ip}</strong> <CriticalityBadge value={d.criticality} />
+                {d.owner && <div className="small muted">{d.owner}</div>}
                 {d.wazuh_agent_id && <div className="small muted">Wazuh agent {d.wazuh_agent_id} ({d.wazuh_status})</div>}
               </td>
               <td className="mono">
@@ -40,6 +42,7 @@ export function DeviceTable({ devices }) {
               <td><DeviceStatus status={d.status} /></td>
               <td>
                 <SeverityBadge severity={d.risk_level} /> <span className="small muted">{d.open_ports} open</span>
+                {d.vulns > 0 && <div className="small" style={{ color: "var(--fail)" }}>{d.vulns} CVE</div>}
               </td>
               <td>
                 <span style={{ color: "var(--pass)" }}>{d.passed} ✓</span>{" "}
@@ -65,7 +68,8 @@ function DeviceCards({ devices }) {
             <RiskRing passed={d.passed} failed={d.failed} risk={d.status === "up" ? d.risk_level : "info"} />
             <div style={{ minWidth: 0 }}>
               <div className="name">{d.wazuh_agent_name || d.hostname || d.ip}</div>
-              <div className="mono small muted">{d.ip}</div>
+              <div className="mono small muted">{d.ip} <CriticalityBadge value={d.criticality} /></div>
+              {d.vulns > 0 && <div className="small" style={{ color: "var(--fail)" }}>{d.vulns} CVE</div>}
             </div>
           </div>
           <div className="row" style={{ marginTop: 14 }}>

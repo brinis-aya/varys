@@ -13,6 +13,10 @@ Control numbers move between benchmark versions: re-check them when the benchmar
 """
 from __future__ import annotations
 
+import json
+
+from app.data.compliance import FIX_COMMANDS, WAZUH_REMEDIATION
+
 CIS_CONTROLS = "CIS Controls v8"
 CIS_UBUNTU = "CIS Ubuntu Linux 22.04 LTS Benchmark v2.0.0"
 CIS_WINDOWS = "CIS Microsoft Windows 11 Enterprise Benchmark v3.0.0"
@@ -83,6 +87,14 @@ NETWORK_RULES: list[dict] = [
      "remediation": "Confirm the new service is expected; otherwise stop it and investigate.",
      "standard_control": "1.1 / 4.8",
      "special": "new_ports"},
+    {"check_id": "NET-KNOWN-VULN", "ports": [], "severity": "high",
+     "title": "No service runs a version with a known critical vulnerability",
+     "rationale": ("A service version listed with a public CVE can be attacked with published exploits. "
+                   "Linux distributions backport fixes without changing the version number, so confirm "
+                   "a match with the installed package version."),
+     "remediation": "Upgrade the product to a fixed version (see the CVE list in the observed value).",
+     "standard_control": "7.1 / 7.3",
+     "special": "known_vulns"},
 ]
 
 # ---------------------------------------------------------------------------
@@ -177,14 +189,22 @@ def catalogue_rows() -> list[dict]:
             if r["ports"] else None,
             "standard_ref": CIS_CONTROLS, "standard_control": r["standard_control"],
             "source": "network", "platform": "any",
-            "expected_value": "closed" if r["ports"] else "no new ports",
+            "expected_value": "closed" if r["ports"] else
+            ("no known vulnerable version" if r.get("special") == "known_vulns" else "no new ports"),
+            "fix_commands": _fix(r["check_id"]),
         })
     for c in WAZUH_CHECKS:
         rows.append({
             "check_id": c["check_id"], "title": c["title"], "severity": c["severity"],
-            "rationale": c["rationale"], "remediation": None, "description": None,
+            "rationale": c["rationale"], "remediation": WAZUH_REMEDIATION.get(c["check_id"]),
+            "description": None, "fix_commands": _fix(c["check_id"]),
             "standard_ref": CIS_UBUNTU if c["platform"] == "linux" else CIS_WINDOWS,
             "standard_control": c["standard_control"], "source": "wazuh_sca",
             "platform": c["platform"], "expected_value": c["expected_value"],
         })
     return rows
+
+
+def _fix(check_id: str) -> str | None:
+    cmds = FIX_COMMANDS.get(check_id)
+    return json.dumps(cmds, sort_keys=True) if cmds else None

@@ -5,6 +5,11 @@ import { useAuth } from "./auth";
 import Layout from "./components/Layout";
 import { ErrorBox, Loading } from "./components/ui";
 import Account from "./pages/Account";
+import AddServer from "./pages/AddServer";
+import Compliance from "./pages/Compliance";
+import Remediation from "./pages/Remediation";
+import SharedView from "./pages/SharedView";
+import Vulnerabilities from "./pages/Vulnerabilities";
 import Checks from "./pages/Checks";
 import Dashboard from "./pages/Dashboard";
 import DeviceDetail from "./pages/DeviceDetail";
@@ -39,11 +44,16 @@ export default function App() {
       .catch((e) => setError(e));
   }, [location.pathname === "/setup"]);
 
+  // The auditor view is public (its link is the credential) and has its own layout.
+  if (location.pathname.startsWith("/share/")) {
+    return <Routes><Route path="/share/:token" element={<SharedView />} /></Routes>;
+  }
+
   if (error)
     return (
       <div className="auth-screen">
         <div className="card auth-card stack">
-          <h2>SentinelProof</h2>
+          <h2>Varys</h2>
           <ErrorBox error={error} onRetry={() => window.location.reload()} />
         </div>
       </div>
@@ -68,6 +78,10 @@ export default function App() {
       <Route path="/map" element={<Protected><NetworkMap /></Protected>} />
       <Route path="/reports" element={<Protected><Reports /></Protected>} />
       <Route path="/checks" element={<Protected><Checks /></Protected>} />
+      <Route path="/remediation" element={<Protected><Remediation /></Protected>} />
+      <Route path="/compliance" element={<Protected><Compliance /></Protected>} />
+      <Route path="/vulnerabilities" element={<Protected><Vulnerabilities /></Protected>} />
+      <Route path="/agents" element={<Protected admin><AddServer /></Protected>} />
       <Route path="/account" element={<Protected><Account /></Protected>} />
       <Route path="/users" element={<Protected admin><Users /></Protected>} />
       <Route path="/settings" element={<Protected admin><Settings /></Protected>} />

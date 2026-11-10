@@ -5,12 +5,13 @@ from __future__ import annotations
 import logging
 
 from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.models import Schedule, utcnow
-from app.services import scan_runner
+from app.services import scan_runner, settings_store
 
 log = logging.getLogger(__name__)
 
@@ -45,7 +46,35 @@ def start() -> None:
     with SessionLocal() as db:
         for sch in db.scalars(select(Schedule)):
             sync(sch)
+    # Built-in jobs; each checks its own on/off setting when it fires.
+    _scheduler.add_job(run_anchor_job, CronTrigger(hour=2, minute=0), id="varys-anchor", replace_existing=True)
+    _scheduler.add_job(run_digest_job, CronTrigger(day_of_week="mon", hour=7, minute=0), id="varys-digest",
+                       replace_existing=True)
     log.info("scheduler started")
+
+
+def run_anchor_job() -> None:
+    from app.services import anchor
+
+    with SessionLocal() as db:
+        if not settings_store.get_value(db, "anchor.enabled"):
+            return
+        try:
+            anchor.anchor_now(db, triggered_by="schedule")
+        except anchor.AnchorError as exc:
+            log.info("daily anchor skipped: %s", exc)
+
+
+def run_digest_job() -> None:
+    from app.services import alerts, digest
+
+    with SessionLocal() as db:
+        if not settings_store.get_value(db, "digest.enabled"):
+            return
+        try:
+            digest.send(db)
+        except alerts.AlertError as exc:
+            log.warning("weekly digest failed: %s", exc)
 
 
 def shutdown() -> None:

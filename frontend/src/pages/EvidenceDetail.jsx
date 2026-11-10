@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router-dom";
+import { FixCommands } from "../components/fix";
 import HashArt from "../components/HashArt";
 import Icon from "../components/icons";
 import { DriftBadge, ErrorBox, Loading, SeverityBadge, StatusBadge } from "../components/ui";
@@ -43,7 +44,7 @@ export default function EvidenceDetail() {
               <dt>Where</dt><dd><Link to={`/devices/${e.device_id}`}>{e.device_name}</Link> <span className="mono muted">{e.device_ip}</span></dd>
               <dt>When (UTC)</dt><dd className="mono">{e.collected_at}</dd>
               <dt>Standard</dt><dd>{e.standard_ref || "—"}</dd>
-              <dt>Source</dt><dd>{e.source === "network" ? "SentinelProof network scanner" : "Wazuh Security Configuration Assessment"} · scan run #{e.scan_run_id}</dd>
+              <dt>Source</dt><dd>{e.source === "network" ? "Varys network scanner" : "Wazuh Security Configuration Assessment"} · scan run #{e.scan_run_id}</dd>
             </dl>
           </div>
           <div className={`stamp ${e.hash_valid ? "ok" : "bad"}`}>
@@ -91,6 +92,7 @@ export default function EvidenceDetail() {
           <h2>Why it matters</h2>
           <p style={{ margin: 0, lineHeight: 1.6 }}>{e.rationale || "—"}</p>
           {e.remediation && (<><h3 style={{ marginTop: 16 }}>How to fix</h3><p style={{ margin: 0, lineHeight: 1.6 }}>{e.remediation}</p></>)}
+          {e.result === "fail" && e.fix_commands && (<div style={{ marginTop: 10 }}><FixCommands commands={e.fix_commands} /></div>)}
           <h3 style={{ marginTop: 16 }}>Previous result</h3>
           {e.previous_result ? <StatusBadge result={e.previous_result} /> : <span className="muted">first check of this device</span>}
         </div>

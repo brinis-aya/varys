@@ -75,7 +75,7 @@ def enabled_channels(cfg: dict) -> list[str]:
 
 def format_alert(regressions: list[Evidence]) -> tuple[str, str]:
     n = len(regressions)
-    subject = f"[SentinelProof] {n} check{'s' if n > 1 else ''} changed from PASS to FAIL"
+    subject = f"[Varys] {n} check{'s' if n > 1 else ''} changed from PASS to FAIL"
     lines = [subject, ""]
     for ev in regressions[:50]:
         lines.append(f"- {ev.device_name or ev.device_ip} ({ev.device_ip}): {ev.check_id} {ev.title}")
@@ -116,9 +116,9 @@ def notify_regressions(db: Session, regressions: list[Evidence]) -> int:
 
 def send_test(db: Session, channel: str) -> None:
     cfg = settings_store.get_all(db)
-    text = "SentinelProof test alert: the alert channel is configured correctly."
+    text = "Varys test alert: the alert channel is configured correctly."
     if channel == "email":
-        send_email(cfg, "[SentinelProof] Test alert", text)
+        send_email(cfg, "[Varys] Test alert", text)
     elif channel == "telegram":
         send_telegram(cfg, text)
     else:

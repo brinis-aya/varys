@@ -55,7 +55,7 @@ export default function Setup({ onDone }) {
     <AuthShell>
       <div className="card accent auth-card">
         <div className="brand">
-          <LogoMark size={44} /> SentinelProof
+          <LogoMark size={44} /> Varys
         </div>
         {step === 1 ? (
           <form className="form" onSubmit={createAdmin}>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Varys Logo Concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f4efee; --petrol: #003447; --deep: #012633; --slate: #49747f;
+    --vermilion: #e34b26; --oxblood: #441111;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e2e0; color: var(--petrol); font: 15px/1.5 Inter, system-ui, sans-serif; }
+  header { padding: 40px 24px 8px; max-width: 1180px; margin: 0 auto; }
+  h1 { font: 28px "Archivo Black", sans-serif; margin: 0 0 6px; letter-spacing: .02em; }
+  header p { margin: 0; color: var(--slate); max-width: 720px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 24px 60px; display: grid; gap: 28px; }
+  .concept { background: #fffcfb; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,52,71,.12); }
+  .concept h2 { font: 20px "Archivo Black", sans-serif; margin: 0; letter-spacing: .02em; }
+  .concept .meta { padding: 18px 24px; border-bottom: 1px solid #ece4e2; }
+  .concept .meta p { margin: 4px 0 0; color: var(--slate); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; }
+  .tile { padding: 32px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+  .dark  { background: var(--deep);  --mark: var(--cream);  --inner: var(--deep);  color: var(--cream); }
+  .light { background: var(--cream); --mark: var(--petrol); --inner: var(--cream); color: var(--petrol); }
+  .hero svg { width: 168px; height: 168px; }
+  .sizes { display: flex; align-items: flex-end; gap: 18px; }
+  .lockup { display: flex; align-items: center; gap: 14px; }
+  .lockup svg { width: 52px; height: 52px; }
+  .word { font: 40px/1 "Archivo Black", sans-serif; letter-spacing: .16em; }
+  .word small { display: block; font: 600 10px Inter, sans-serif; letter-spacing: .32em; opacity: .7; margin-top: 6px; }
+  .app { display: flex; gap: 14px; }
+  .app span { width: 64px; height: 64px; border-radius: 15px; display: grid; place-items: center; }
+  .app .a1 { background: var(--petrol); --mark: var(--cream); --inner: var(--petrol); }
+  .app .a2 { background: linear-gradient(135deg, #e34b26, #b8361c 55%, #441111); --mark: var(--cream); --inner: #b8361c; }
+  .app svg { width: 42px; height: 42px; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } .word { font-size: 30px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- A: Web V -->
+    <mask id="webcut" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <rect width="128" height="128" fill="#fff"/>
+      <g fill="none" stroke="#000" stroke-width="5">
+        <circle cx="64" cy="124" r="40"/>
+        <circle cx="64" cy="124" r="72"/>
+      </g>
+    </mask>
+    <symbol id="logo-a" viewBox="0 0 128 128">
+      <polygon mask="url(#webcut)" fill="var(--mark)" points="8,18 44,18 64,70 84,18 120,18 75,112 53,112"/>
+      <circle cx="64" cy="36" r="10" fill="var(--vermilion)"/>
+    </symbol>
+
+    <!-- B: The Sigil -->
+    <symbol id="logo-b" viewBox="0 0 128 128">
+      <polygon fill="var(--mark)" points="117.6,86.2 86.2,117.6 41.8,117.6 10.4,86.2 10.4,41.8 41.8,10.4 86.2,10.4 117.6,41.8"/>
+      <g stroke="var(--inner)" stroke-linecap="round" fill="none">
+        <polygon stroke-width="3.5" stroke-linejoin="round" points="104,64 92.3,92.3 64,104 35.7,92.3 24,64 35.7,35.7 64,24 92.3,35.7"/>
+        <circle cx="64" cy="64" r="25" stroke-width="4"/>
+        <g stroke-width="5.5">
+          <line x1="64" y1="64" x2="104" y2="64"/><line x1="64" y1="64" x2="92.3" y2="92.3"/>
+          <line x1="64" y1="64" x2="64" y2="104"/><line x1="64" y1="64" x2="35.7" y2="92.3"/>
+          <line x1="64" y1="64" x2="24" y2="64"/><line x1="64" y1="64" x2="35.7" y2="35.7"/>
+          <line x1="64" y1="64" x2="64" y2="24"/><line x1="64" y1="64" x2="92.3" y2="35.7"/>
+        </g>
+      </g>
+      <g fill="var(--inner)">
+        <circle cx="104" cy="64" r="6"/><circle cx="92.3" cy="92.3" r="6"/><circle cx="64" cy="104" r="6"/><circle cx="35.7" cy="92.3" r="6"/>
+        <circle cx="24" cy="64" r="6"/><circle cx="35.7" cy="35.7" r="6"/><circle cx="64" cy="24" r="6"/><circle cx="92.3" cy="35.7" r="6"/>
+      </g>
+      <circle cx="64" cy="64" r="12" fill="var(--vermilion)" stroke="var(--mark)" stroke-width="4"/>
+    </symbol>
+
+    <!-- C: Shield V -->
+    <symbol id="logo-c" viewBox="0 0 128 128">
+      <path fill="var(--mark)" d="M64 6 L114 22 V60 C114 92 92 112 64 122 C36 112 14 92 14 60 V22 Z"/>
+      <polygon fill="var(--inner)" points="30,34 48,34 64,78 80,34 98,34 71,100 57,100"/>
+      <circle cx="64" cy="47" r="7.5" fill="var(--vermilion)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header>
+  <h1>Varys: logo concepts</h1>
+  <p>Three directions built around the same idea: a quiet web of informants that sees everything on the network and keeps proof of it. All use the current app palette (petrol, cream, vermilion). The vermilion dot is the "point of truth" in each one: the evidence.</p>
+</header>
+
+<main id="concepts"></main>
+
+<script>
+  const concepts = [
+    { id: "a", name: "A. Web V", text: "A heavy, sharp V cut by two web threads that radiate from its base. Reads as the letter, a spider web and a signal spreading out. The dot sits in the notch: the thing being watched." },
+    { id: "b", name: "B. The Sigil", text: "An octagonal seal with eight rays, eight nodes and a woven ring: a web, a radar and a network map at once. Feels like an official stamp, which fits tamper-evident evidence." },
+    { id: "c", name: "C. Shield V", text: "A solid shield with a V carved out of it. The most direct \"security product\" mark: protection plus the name, and it stays crisp at favicon size." }
+  ];
+  const use = (id, size) => `<svg viewBox="0 0 128 128"${size ? ` width="${size}" height="${size}"` : ""}><use href="#logo-${id}"/></svg>`;
+  document.getElementById("concepts").innerHTML = concepts.map(c => `
+    <section class="concept">
+      <div class="meta"><h2>${c.name}</h2><p>${c.text}</p></div>
+      <div class="row">
+        ${["dark", "light"].map(mode => `
+          <div class="tile ${mode}">
+            <div class="hero">${use(c.id)}</div>
+            <div class="lockup">${use(c.id)}<div class="word">VARYS<small>SEES EVERYTHING · PROVES IT</small></div></div>
+            <div class="sizes">${use(c.id, 64)}${use(c.id, 32)}${use(c.id, 16)}</div>
+          </div>`).join("")}
+      </div>
+      <div class="tile light" style="flex-direction:row;padding:20px 24px;justify-content:flex-start">
+        <div class="app"><span class="a1">${use(c.id)}</span><span class="a2">${use(c.id)}</span></div>
+        <span style="color:var(--slate)">App icon</span>
+      </div>
+    </section>`).join("");
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { ErrorBox } from "../components/ui";
 import { AuthShell } from "../components/Layout";
 import { LogoMark } from "../components/icons";
+import { LanguagePicker, useT } from "../i18n";
 
 export default function Login() {
   const { user, signIn } = useAuth();
@@ -13,6 +14,7 @@ export default function Login() {
   const [form, setForm] = useState({ username: "", password: "" });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const { t } = useT();
 
   if (user) return <Navigate to="/" replace />;
 
@@ -34,23 +36,23 @@ export default function Login() {
     <AuthShell>
       <form className="card accent auth-card form" onSubmit={submit}>
         <div className="brand">
-          <LogoMark size={44} /> SentinelProof
+          <LogoMark size={44} /> Varys
         </div>
         <p className="tagline">Timestamped, tamper-evident proof of every security check.</p>
-        <h2>Sign in</h2>
+        <div className="row"><h2 style={{ margin: 0 }}>{t("Sign in")}</h2><span className="spacer" /><LanguagePicker compact /></div>
         <label>
-          Username
+          {t("Username")}
           <input autoFocus autoComplete="username" value={form.username} required
             onChange={(e) => setForm({ ...form, username: e.target.value })} />
         </label>
         <label>
-          Password
+          {t("Password")}
           <input type="password" autoComplete="current-password" value={form.password} required
             onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </label>
         <ErrorBox error={error} />
         <button className="primary" disabled={busy}>
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? t("Signing in…") : t("Sign in")}
         </button>
       </form>
     </AuthShell>

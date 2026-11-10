@@ -8,6 +8,8 @@ import ScanButtons from "../components/ScanButtons";
 import { DriftBadge, Empty, ErrorBox, fmtDate, Loading, SeverityBadge, shortHash, StatusBadge } from "../components/ui";
 import { Gauge, Sparkline } from "../components/viz";
 import { useApi } from "../hooks";
+import { ScoreBar } from "../components/fix";
+import { useT } from "../i18n";
 
 function greeting() {
   const h = new Date().getHours();
@@ -82,6 +84,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { data, error, loading, reload } = useApi("/api/summary", { pollMs: 15000 });
   const verify = useApi("/api/evidence/verify", { pollMs: 60000 });
+  const { t } = useT();
 
   if (loading && !data) return <Loading />;
   const trend = data?.trend || [];
@@ -105,7 +108,7 @@ export default function Dashboard() {
         <>
           <div className="grid hero">
             <div className="card hero-gauge" style={{ display: "grid", placeItems: "center", gap: 6 }}>
-              <div className="eyebrow" style={{ justifySelf: "start" }}>Posture score</div>
+              <div className="eyebrow" style={{ justifySelf: "start" }}>{t("Posture score")}</div>
               <Gauge score={data.posture.score} grade={data.posture.grade} />
               <div className="small muted" style={{ textAlign: "center", maxWidth: 280 }}>
                 Share of passing checks, weighted by severity: one critical failure weighs as much as ten low ones.
@@ -131,41 +134,62 @@ export default function Dashboard() {
           <div className="grid stats">
             <div className="card stat tone tone-4">
               <span className="hex">#003447</span>
-              <div className="label">Devices</div>
+              <div className="label">{t("Devices")}</div>
               <div className="value">{data.devices.total}</div>
               <div className="sub">{data.devices.up} online · {data.devices.wazuh_agents} Wazuh agents</div>
             </div>
             <div className="card stat tone tone-5">
               <span className="hex">#E34B26</span>
-              <div className="label">At risk</div>
+              <div className="label">{t("At risk")}</div>
               <div className="value">{data.devices.at_risk}</div>
               <div className="sub">{data.risky_ports} high-risk open ports</div>
             </div>
             <div className="card stat tone tone-2">
               <span className="hex">#49747F</span>
-              <div className="label">Checks passed</div>
+              <div className="label">{t("Checks passed")}</div>
               <div className="value">{data.checks.pass}</div>
               <div className="sub">pass rate {rateSeries.at(-1) ?? "—"}% today</div>
               <Sparkline values={passSeries} color="currentColor" />
             </div>
             <div className="card stat tone tone-3">
               <span className="hex">#CDBBB9</span>
-              <div className="label">Checks failed</div>
+              <div className="label">{t("Checks failed")}</div>
               <div className="value">{data.checks.fail}</div>
               <div className="sub"><Link to="/evidence?result=fail">See failed evidence →</Link></div>
               <Sparkline values={failSeries} color="currentColor" />
             </div>
             <div className="card stat tone tone-1">
               <span className="hex">#F4EFEE</span>
-              <div className="label">Evidence records</div>
+              <div className="label">{t("Evidence records")}</div>
               <div className="value">{data.evidence_total}</div>
               <div className="sub">hashed · chained · immutable</div>
             </div>
           </div>
 
           <div className="grid two">
+            <div className="card stack" style={{ gap: 10 }}>
+              <div className="row"><h2 style={{ margin: 0 }}>{t("Compliance")}</h2><span className="spacer" /><Link to="/compliance" className="small">{t("See compliance →")}</Link></div>
+              {data.compliance.map((f) => (
+                <div key={f.id} className="row" style={{ flexWrap: "nowrap" }}>
+                  <span style={{ minWidth: 150 }}>{f.name}</span><ScoreBar score={f.score} />
+                  <span className="mono small" style={{ minWidth: 40, textAlign: "end" }}>{f.score ?? "—"}%</span>
+                </div>
+              ))}
+            </div>
+            <div className="card stack" style={{ gap: 10 }}>
+              <div className="row"><h2 style={{ margin: 0 }}>{t("Open fixes")}</h2><span className="spacer" /><Link to="/remediation" className="small">{t("See the fix list →")}</Link></div>
+              <div className="row" style={{ gap: 28 }}>
+                <div><div className="fw-score" style={{ color: data.remediation.open ? "var(--fail)" : "var(--pass)" }}>{data.remediation.open}</div><div className="small muted">{t("Open")}</div></div>
+                <div><Link to="/remediation?filter=overdue"><div className="fw-score" style={{ color: data.remediation.overdue ? "var(--warn)" : undefined }}>{data.remediation.overdue}</div></Link><div className="small muted">{t("Overdue")}</div></div>
+                <div><div className="fw-score">{data.remediation.accepted_risk}</div><div className="small muted">{t("Accepted risk")}</div></div>
+                <div><div className="fw-score" style={{ color: "var(--pass)" }}>{data.remediation.fixed}</div><div className="small muted">{t("Fixed")}</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid two">
             <div className="card">
-              <h2>Most urgent failed checks</h2>
+              <h2>{t("Most urgent failed checks")}</h2>
               {data.top_failures.length === 0 ? (
                 <Empty><div className="empty-icon">🛡</div>No failed checks. Everything passes.</Empty>
               ) : (
@@ -193,7 +217,7 @@ export default function Dashboard() {
             </div>
             <div className="stack">
               <div className="card">
-                <h2>Recent changes (drift)</h2>
+                <h2>{t("Recent changes (drift)")}</h2>
                 {data.recent_drift.length === 0 ? (
                   <Empty>No pass/fail change detected yet.</Empty>
                 ) : (
@@ -211,7 +235,7 @@ export default function Dashboard() {
                 )}
               </div>
               <div className="card">
-                <h2>Latest runs</h2>
+                <h2>{t("Latest runs")}</h2>
                 <table>
                   <tbody>
                     {["network", "wazuh"].map((k) => {
