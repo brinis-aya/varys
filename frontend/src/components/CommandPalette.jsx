@@ -8,8 +8,10 @@ const PAGES = [
   ["Dashboard", "/"], ["Devices", "/devices"], ["Network map", "/map"], ["Evidence log", "/evidence"],
   ["Failed evidence", "/evidence?result=fail"], ["Changes: pass → fail", "/evidence?drift=pass_to_fail"],
   ["Scans", "/scans"], ["Reports", "/reports"], ["Check catalogue", "/checks"], ["My account", "/account"],
+  ["Remediation", "/remediation"], ["Overdue fixes", "/remediation?filter=overdue"], ["Compliance", "/compliance"],
+  ["Vulnerabilities", "/vulnerabilities"],
 ];
-const ADMIN_PAGES = [["Users", "/users"], ["Settings", "/settings"]];
+const ADMIN_PAGES = [["Users", "/users"], ["Settings", "/settings"], ["Add a server", "/agents"]];
 
 export default function CommandPalette() {
   const { isAdmin } = useAuth();

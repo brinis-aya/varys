@@ -45,7 +45,7 @@ def _safe_cell(v: str | None) -> str:
 def to_pdf(rows: list[Evidence], *, period: str, filters: str, chain: dict, generated_by: str) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=12 * mm, rightMargin=12 * mm,
-                            topMargin=12 * mm, bottomMargin=12 * mm, title="SentinelProof evidence export")
+                            topMargin=12 * mm, bottomMargin=12 * mm, title="Varys evidence export")
     styles = getSampleStyleSheet()
     small = ParagraphStyle("small", parent=styles["BodyText"], fontSize=7, leading=8.5)
     mono = ParagraphStyle("mono", parent=small, fontName="Courier", fontSize=6, leading=7)
@@ -56,7 +56,7 @@ def to_pdf(rows: list[Evidence], *, period: str, filters: str, chain: dict, gene
     digest = hashlib.sha256("".join(e.content_hash for e in rows).encode()).hexdigest()
 
     story = [
-        Paragraph("SentinelProof - Evidence export", styles["Title"]),
+        Paragraph("Varys - Evidence export", styles["Title"]),
         Paragraph(f"Period: <b>{period}</b> &nbsp; Filters: {filters or 'none'}", styles["BodyText"]),
         Paragraph(f"Generated {now} by {generated_by}. Records: {len(rows)} ({passed} pass, {failed} fail).",
                   styles["BodyText"]),

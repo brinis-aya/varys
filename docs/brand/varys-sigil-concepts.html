@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Varys Dragon Sigils</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --sable: #0b0a0c; --crimson: #c1121f; --ember: #e34b26; --gold: #c9a24a; --bone: #efe6d8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(ellipse at top, #1c1012, var(--sable) 70%); color: var(--bone); font: 15px/1.55 Cinzel, Georgia, serif; min-height: 100vh; }
+  header { text-align: center; padding: 48px 16px 8px; }
+  h1 { font: 900 34px "Cinzel Decorative", serif; margin: 0; letter-spacing: .08em; color: var(--gold); }
+  header p { max-width: 640px; margin: 10px auto 0; opacity: .75; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 36px; }
+  .concept { border: 1px solid #3a2a22; border-radius: 6px; background: rgba(255,255,255,.02); padding: 28px; display: grid; grid-template-columns: 300px 1fr; gap: 32px; align-items: center; }
+  .banner { width: 100%; max-width: 300px; filter: drop-shadow(0 18px 30px rgba(0,0,0,.6)); }
+  h2 { font: 900 24px "Cinzel Decorative", serif; margin: 0; color: var(--gold); letter-spacing: .05em; }
+  .concept p { opacity: .8; margin: 8px 0 22px; }
+  .strip { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+  .plate { width: 150px; height: 150px; border-radius: 4px; display: grid; place-items: center; }
+  .plate svg { width: 124px; height: 124px; }
+  .p-bone { background: var(--bone); }
+  .p-red { background: linear-gradient(160deg, #c1121f, #5c0a10); }
+  .sizes { display: flex; gap: 14px; align-items: flex-end; padding: 12px 16px; background: #141114; border-radius: 4px; }
+  .lockup { display: flex; align-items: center; gap: 16px; margin-top: 22px; }
+  .lockup svg { width: 84px; height: 84px; }
+  .word { font: 900 46px/1 "Cinzel Decorative", serif; letter-spacing: .12em; color: var(--bone); }
+  .word small { display: block; font: 500 12px Cinzel, serif; letter-spacing: .3em; color: var(--gold); margin-top: 8px; }
+  @media (max-width: 760px) { .concept { grid-template-columns: 1fr; justify-items: center; } .word { font-size: 32px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>House Varys</h1>
+  <p>Dragon sigils for Varys. Original heraldic dragons in the house-banner tradition: sable, crimson and gold.</p>
+</header>
+<main id="concepts"></main>
+
+<script>
+  // A curved, tapered blade: used for horns, claws, spikes, tails and flames.
+  function blade(bx, by, tx, ty, w, bend) {
+    const dx = tx - bx, dy = ty - by, len = Math.hypot(dx, dy);
+    const nx = -dy / len, ny = dx / len;
+    const mx = (bx + tx) / 2, my = (by + ty) / 2;
+    const b1 = [bx + nx * w * 0.35, by + ny * w * 0.35], b2 = [bx - nx * w * 0.35, by - ny * w * 0.35];
+    const c1 = [mx + nx * (bend + w), my + ny * (bend + w)], c2 = [mx + nx * (bend - w), my + ny * (bend - w)];
+    const f = n => n.toFixed(1);
+    return `M${f(b1[0])} ${f(b1[1])}Q${f(c1[0])} ${f(c1[1])} ${tx} ${ty}Q${f(c2[0])} ${f(c2[1])} ${f(b2[0])} ${f(b2[1])}Z`;
+  }
+  const blades = list => list.map(a => blade(...a)).join("");
+  const mirror = markup => `${markup}<g transform="translate(200 0) scale(-1 1)">${markup}</g>`;
+
+  // Each sigil draws in a 200x200 box: m = main colour, a = accent (gold / fire), k = cut-out (background) colour.
+  const sigils = {
+    // Flat one-colour mark: wings swept up into a V, a horned arrow head, a sword-blade tail.
+    blade: (m, a, k) => `
+      <g fill="${m}">
+        ${mirror(`<path d="M104 96C118 62 148 30 194 8C200 46 198 82 188 116Q172 98 162 114Q150 100 138 120Q126 106 108 120Z"/>`)}
+        ${mirror(`<path d="${blades([[95, 30, 78, 4, 9, 7], [91, 44, 74, 42, 7, 3]])}"/>`)}
+        <path d="M100 18L115 42L106 60L100 54L94 60L85 42Z"/>
+        <path d="M93 56L107 56L114 100L86 100Z"/>
+        <path d="M80 98L120 98L109 140L100 198L91 140Z"/>
+      </g>
+      <g fill="none" stroke="${k}" stroke-linecap="round">
+        ${mirror(`<path stroke-width="3.4" d="M154 40Q164 72 186 92M126 74Q138 96 158 104"/>`)}
+        <path stroke-width="4" d="M88 108L100 124L112 108"/>
+        <path stroke-width="2.6" d="M100 134V184"/>
+      </g>
+      ${mirror(`<path fill="${a}" d="M90 40L98 43L96 49Z"/>`)}`,
+
+    // A dragon displayed: facing out, wings spread into a V, tail coiled beneath.
+    displayed: (m, a, k) => `
+      <g fill="${m}">
+        ${mirror(`<path d="M110 82L150 28L198 14Q178 42 196 62Q172 74 186 100Q160 98 166 128Q138 110 112 106Z"/>`)}
+        ${mirror(`<path d="${blades([
+          [150, 30, 138, 6, 6, -3],
+          [93, 28, 62, 4, 9, 12], [92, 40, 66, 32, 6, 5], [88, 52, 70, 54, 6, 3], [90, 62, 76, 70, 5, 2],
+          [108, 96, 128, 112, 8, 3], [128, 112, 136, 124, 4, 1], [128, 112, 140, 116, 4, 0],
+          [110, 128, 136, 150, 10, -4], [136, 150, 148, 168, 4, 2], [136, 150, 138, 172, 4, -2], [136, 150, 156, 156, 4, 0]
+        ])}"/>`)}
+        <path d="M100 62C119 68 123 98 118 122C114 142 107 150 100 160C93 150 86 142 82 122C77 98 81 68 100 62Z"/>
+        <path d="M100 90L93 80L86 60L84 40L92 22L100 30L108 22L116 40L114 60L107 80Z"/>
+        <path d="${blades([[101, 154, 74, 178, 11, 10], [76, 176, 120, 190, 8, -12]])}"/>
+        <path d="M114 182L138 190L116 200L120 191Z"/>
+      </g>
+      <g fill="none" stroke="${k}" stroke-width="2.6" stroke-linecap="round">
+        ${mirror(`<path d="M150 28L194 60M150 28L184 98M150 28L163 124"/>`)}
+        <path d="M91 94L100 103L109 94M90 110L100 120L110 110M93 126L100 134L107 126"/>
+      </g>
+      ${mirror(`<path fill="${a}" d="M87 42L98 46L95 52Z"/><circle cx="96" cy="80" r="2" fill="${k}"/>`)}`,
+
+    // The dragon's head in profile, breathing fire: the strongest app icon.
+    head: (m, a, k) => `
+      <path fill="${a}" d="${blades([[40, 102, 0, 96, 14, 8], [42, 106, 2, 136, 12, -8], [44, 98, 6, 64, 10, 8], [44, 110, 18, 162, 8, -6], [42, 100, 0, 116, 8, 0]])}"/>
+      <g fill="${m}">
+        <path d="M156 58C130 44 98 48 76 58L38 70L24 84L42 92L74 90L50 102L36 116L78 112L106 118C122 128 134 146 140 176L190 196C186 150 180 108 170 82Z"/>
+        <path d="${blades([
+          [150, 56, 198, 26, 11, -8], [134, 50, 182, 6, 9, -8],
+          [170, 96, 196, 90, 8, -2], [176, 122, 198, 122, 8, -2], [181, 148, 200, 154, 7, -2],
+          [112, 118, 118, 142, 7, 2], [88, 114, 86, 134, 6, 2]
+        ])}"/>
+      </g>
+      <path fill="${k}" d="M48 92l4 6 4-6zM60 91l4 6 4-6zM50 101l5-5 2 7z"/>
+      <path fill="${k}" d="M84 78Q100 70 118 74"/>
+      <path fill="${a}" d="M90 68Q104 58 118 64Q104 72 90 68Z"/>
+      <path fill="${k}" d="M103 61L106 61L104 70Z"/>
+      <circle cx="34" cy="78" r="2.6" fill="${k}"/>
+      <path fill="none" stroke="${k}" stroke-width="2.4" stroke-linecap="round" d="M120 98Q138 92 150 104M128 122Q146 120 158 134"/>`
+  };
+
+  const svg = (name, m, a, k, size) =>
+    `<svg viewBox="0 0 200 200"${size ? ` width="${size}" height="${size}"` : ""}>${sigils[name](m, a, k)}</svg>`;
+
+  function banner(name, motto) {
+    return `<svg class="banner" viewBox="0 0 240 360">
+      <defs><linearGradient id="g-${name}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16121a"/><stop offset="1" stop-color="#050406"/></linearGradient></defs>
+      <rect x="0" y="0" width="240" height="10" rx="5" fill="#c9a24a"/>
+      <path d="M14 10H226V330L120 296 14 330Z" fill="url(#g-${name})" stroke="#c9a24a" stroke-width="3"/>
+      <path d="M24 18H216V316L120 286 24 316Z" fill="none" stroke="#c1121f" stroke-width="1.5" opacity=".7"/>
+      <g transform="translate(28 30) scale(.92)">${sigils[name]("#c1121f", "#c9a24a", "#0d0b10")}</g>
+      <text x="120" y="250" text-anchor="middle" font-family="Cinzel Decorative" font-weight="900" font-size="30" letter-spacing="5" fill="#efe6d8">VARYS</text>
+      <text x="120" y="272" text-anchor="middle" font-family="Cinzel" font-size="9.5" letter-spacing="2" fill="#c9a24a">${motto}</text>
+    </svg>`;
+  }
+
+  const concepts = [
+    { id: "blade", name: "I. The Dragon Blade", motto: "FIRE WATCHES, BLOOD PROVES",
+      text: "Based on your reference: a flat, one-colour dragon. Its wings sweep up into a V, it has a horned arrow head, and its body ends in a sword-blade tail with a V carved into the chest. Simple enough for a favicon, sharp enough for a banner." },
+    { id: "displayed", name: "II. The Dragon Displayed", motto: "WE SEE. WE PROVE.",
+      text: "A dragon facing out with its wings spread into a V, horns raised, gold eyes and its tail coiled under it. Three V-shaped scales run down its chest. This is the full house sigil for banners, the login screen, the thesis cover and slides." },
+    { id: "head", name: "III. The Dragon's Head", motto: "NONE HIDE FROM FIRE",
+      text: "The dragon's head in profile, horns swept back, a gold eye and gold fire pouring from its jaws. Bold and aggressive, and still readable as a small app icon and favicon. Pairs with the full dragon: the head for small sizes, the full dragon for large ones." }
+  ];
+
+  document.getElementById("concepts").innerHTML = concepts.map(c => `
+    <section class="concept">
+      ${banner(c.id, c.motto)}
+      <div>
+        <h2>${c.name}</h2>
+        <p>${c.text}</p>
+        <div class="strip">
+          <div class="plate p-bone">${svg(c.id, "#0b0a0c", "#c1121f", "#efe6d8")}</div>
+          <div class="plate p-red">${svg(c.id, "#efe6d8", "#c9a24a", "#7a0d14")}</div>
+          <div class="sizes">${svg(c.id, "#c1121f", "#c9a24a", "#141114", 64)}${svg(c.id, "#c1121f", "#c9a24a", "#141114", 32)}${svg(c.id, "#c1121f", "#c9a24a", "#141114", 20)}</div>
+        </div>
+        <div class="lockup">${svg(c.id, "#c1121f", "#c9a24a", "#0b0a0c")}<div class="word">VARYS<small>${c.motto}</small></div></div>
+      </div>
+    </section>`).join("");
+</script>
+</body>
+</html>

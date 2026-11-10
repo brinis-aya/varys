@@ -117,6 +117,11 @@ class DeviceOut(BaseModel):
     failed: int = 0
     risk_level: str = "info"
     open_ports: int = 0
+    criticality: str = "normal"
+    owner: str | None = None
+    tags: str | None = None
+    notes: str | None = None
+    vulns: int = 0
 
 
 class EvidenceOut(BaseModel):
@@ -148,6 +153,7 @@ class EvidenceDetail(EvidenceOut):
     severity: str | None = None
     rationale: str | None = None
     remediation: str | None = None
+    fix_commands: dict | None = None
 
 
 class EvidencePage(BaseModel):
@@ -188,6 +194,16 @@ class CheckOut(BaseModel):
     source: str
     platform: str | None
     expected_value: str | None
+    fix_commands: dict | None = None
+    frameworks: dict | None = None
+
+    @field_validator("fix_commands", mode="before")
+    @classmethod
+    def _parse_fix(cls, v):
+        if isinstance(v, str):
+            import json
+            return json.loads(v)
+        return v
 
 
 class ScheduleIn(BaseModel):

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Check, Device, Evidence, OpenPort, ScanRun, utcnow
-from app.services import alerts, settings_store
+from app.services import alerts, remediation, settings_store
 from app.services.evidence import EvidenceDraft, store_evidence
 from app.services.scanner.nmap_runner import run_network_scan
 from app.services.scanner.risk_rules import evaluate_rules, guess_device_type
@@ -164,7 +164,8 @@ def _network_job(run_id: int) -> None:
                 for p in h.ports:
                     db.add(OpenPort(device_id=device.id, scan_run_id=run_id, port=p.port, protocol=p.protocol,
                                     state=p.state, service=p.service, product=p.product, version=p.version))
-                    port_dicts.append({"port": p.port, "protocol": p.protocol, "service": p.service})
+                    port_dicts.append({"port": p.port, "protocol": p.protocol, "service": p.service,
+                                       "product": p.product, "version": p.version})
                 total_ports += len(h.ports)
                 host_raw = json.dumps({"engine": raw["engine"], "target": run.target, "host": h.to_dict()},
                                       sort_keys=True)
@@ -185,6 +186,7 @@ def _network_job(run_id: int) -> None:
             db.commit()
 
             stored = store_evidence(db, drafts, scan_run_id=run_id, source="network")
+            fixes = remediation.sync(db, stored)
             regressions = [e for e in stored if e.drift == "pass_to_fail"]
             alerts_sent = alerts.notify_regressions(db, regressions)
             run = db.get(ScanRun, run_id)
@@ -199,6 +201,7 @@ def _network_job(run_id: int) -> None:
                 "failed": sum(1 for e in stored if e.result == "fail"),
                 "regressions": len(regressions),
                 "alerts_sent": alerts_sent,
+                "tickets": fixes,
                 "duration_seconds": round(time.monotonic() - t0, 1),
             })
     except Exception as exc:  # noqa: BLE001 - a scan must never crash the app
@@ -293,6 +296,7 @@ def _wazuh_job(run_id: int) -> None:
                         agents_without_policy.append(str(agent.get("name") or agent.get("id")))
             db.commit()
             stored = store_evidence(db, list(drafts.values()), scan_run_id=run_id, source="wazuh_sca")
+            fixes = remediation.sync(db, stored)
             regressions = [e for e in stored if e.drift == "pass_to_fail"]
             alerts_sent = alerts.notify_regressions(db, regressions)
             run = db.get(ScanRun, run_id)
@@ -306,6 +310,7 @@ def _wazuh_job(run_id: int) -> None:
                 "not_applicable": sum(1 for e in stored if e.result == "not_applicable"),
                 "regressions": len(regressions),
                 "alerts_sent": alerts_sent,
+                "tickets": fixes,
                 "duration_seconds": round(time.monotonic() - t0, 1),
             })
     except Exception as exc:  # noqa: BLE001

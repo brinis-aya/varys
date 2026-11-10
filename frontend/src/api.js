@@ -67,7 +67,7 @@ export async function api(path, { method = "GET", body, params, raw = false } = 
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError("Cannot reach the SentinelProof server. Is the backend running?", 0);
+    throw new ApiError("Cannot reach the Varys server. Is the backend running?", 0);
   }
   if (res.status === 401 && session.token && !path.startsWith("/api/auth/login")) {
     session.clear();

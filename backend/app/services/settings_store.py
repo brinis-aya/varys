@@ -38,6 +38,13 @@ DEFS: dict[str, SettingDef] = {d.key: d for d in [
     SettingDef("alerts.telegram.enabled", "bool", default=False),
     SettingDef("telegram.bot_token", "secret", "telegram_bot_token"),
     SettingDef("telegram.chat_id", "str", "telegram_chat_id"),
+    SettingDef("org.name", "str", default=""),
+    SettingDef("digest.enabled", "bool", default=False),
+    SettingDef("anchor.enabled", "bool", default=False),
+    SettingDef("anchor.tsa", "bool", default=True),
+    SettingDef("anchor.tsa_url", "str", default="https://freetsa.org/tsr"),
+    SettingDef("anchor.email", "bool", default=False),
+    SettingDef("agents.version", "str", default="4.9.2-1"),
 ]}
 
 

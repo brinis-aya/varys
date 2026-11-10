@@ -4,6 +4,7 @@ import { api, download } from "../api";
 import HashArt from "../components/HashArt";
 import { DriftBadge, Empty, ErrorBox, Loading, Pagination, shortHash, StatusBadge } from "../components/ui";
 import { useApi } from "../hooks";
+import { AnchorTable } from "./SettingsExtra";
 
 export function EvidenceTable({ items }) {
   const navigate = useNavigate();
@@ -158,7 +159,22 @@ export default function Evidence() {
           </>
         )}
       </div>
+      <AnchorsCard />
       <div className="muted small">Evidence timestamps are UTC (ISO 8601).</div>
+    </div>
+  );
+}
+
+function AnchorsCard() {
+  const anchors = useApi("/api/anchors");
+  return (
+    <div className="card">
+      <h2>External anchors</h2>
+      <div className="small muted" style={{ marginBottom: 8 }}>
+        Copies of the chain head kept outside Varys (timestamp authority, e-mail). An anchor stays valid only if the
+        history up to it was never rewritten. Configure them in Settings → Anchoring &amp; summary.
+      </div>
+      <AnchorTable anchors={anchors} />
     </div>
   );
 }

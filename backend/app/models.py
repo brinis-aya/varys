@@ -9,8 +9,10 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
+    UniqueConstraint,
     event,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -70,6 +72,11 @@ class Device(Base):
     wazuh_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
     first_seen: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     last_seen: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    # Business context set by the admin: drives priorities, the posture score and alerts.
+    criticality: Mapped[str] = mapped_column(String(16), default="normal", server_default="normal")
+    owner: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    tags: Mapped[str | None] = mapped_column(String(255), nullable=True)  # comma separated
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     ports: Mapped[list[OpenPort]] = relationship(back_populates="device")
 
@@ -126,6 +133,7 @@ class Check(Base):
     source: Mapped[str] = mapped_column(String(16))  # network | wazuh_sca
     platform: Mapped[str | None] = mapped_column(String(16), nullable=True)  # linux | windows | any
     expected_value: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    fix_commands: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON {platform: commands}
 
 
 class Evidence(Base):
@@ -230,3 +238,62 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(64))
     detail: Mapped[str | None] = mapped_column(Text, nullable=True)
     client_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+
+
+class Remediation(Base):
+    """Fix tracking for one failing (device, check) pair. Opened by a failing result, closed
+    as `fixed` only by a later *passing* evidence record, which becomes the proof of the fix."""
+
+    __tablename__ = "remediations"
+    __table_args__ = (UniqueConstraint("device_id", "check_ref_id", name="uq_remediation_device_check"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"), index=True)
+    check_ref_id: Mapped[int] = mapped_column(ForeignKey("checks.id"), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="open", index=True)  # open | in_progress | accepted_risk | fixed
+    owner: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    due_date: Mapped[str | None] = mapped_column(String(10), nullable=True)  # YYYY-MM-DD
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    risk_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    risk_review_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    opened_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    opened_evidence_id: Mapped[int | None] = mapped_column(ForeignKey("evidence.id"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    updated_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    fixed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    fixed_evidence_id: Mapped[int | None] = mapped_column(ForeignKey("evidence.id"), nullable=True)
+    reopen_count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ShareLink(Base):
+    """Read-only, expiring access for an external auditor. Only the SHA-256 of the token is stored."""
+
+    __tablename__ = "share_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    label: Mapped[str] = mapped_column(String(128))
+    created_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    use_count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ChainAnchor(Base):
+    """A copy of the evidence chain head placed outside the app (timestamp authority, e-mail),
+    so that even an administrator cannot later rewrite the history without it showing."""
+
+    __tablename__ = "chain_anchors"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    head_hash: Mapped[str] = mapped_column(String(80))
+    head_evidence_id: Mapped[int] = mapped_column(Integer)
+    record_count: Mapped[int] = mapped_column(Integer)
+    method: Mapped[str] = mapped_column(String(16))  # tsa | email
+    status: Mapped[str] = mapped_column(String(16))  # ok | failed
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)  # TSA url / recipients / error
+    token: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)  # RFC 3161 response (DER)
+    triggered_by: Mapped[str] = mapped_column(String(64), default="schedule")

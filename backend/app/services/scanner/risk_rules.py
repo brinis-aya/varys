@@ -70,6 +70,19 @@ def evaluate_rules(
                 observed = f"new: {new or 'none'}; closed since last scan: {closed or 'none'}"
                 results.append(RuleResult(rule["check_id"], "fail" if new else "pass", observed, "no new ports"))
             continue
+        if special == "known_vulns":
+            from app.services.vulns import match_ports
+            matches = match_ports(open_ports)
+            if matches:
+                observed = "; ".join(f"{m.port}/tcp {m.product} {m.version}: {m.cve} ({m.severity})"
+                                     for m in matches[:20])
+                results.append(RuleResult(rule["check_id"], "fail", observed, "no known vulnerable version"))
+            else:
+                versions = [p for p in open_ports if p.get("version")]
+                results.append(RuleResult(rule["check_id"], "pass",
+                                          f"{len(versions)} service version(s) checked, no known CVE match",
+                                          "no known vulnerable version"))
+            continue
         if special == "ssh_allowlist":
             ssh_open = 22 in open_set
             ok = (not ssh_open) or (ip in ssh_allowed_hosts)

@@ -1,4 +1,4 @@
-"""SentinelProof API entry point. Interactive docs at /docs."""
+"""Varys API entry point. Interactive docs at /docs."""
 from __future__ import annotations
 
 import logging
@@ -13,8 +13,8 @@ from app.config import get_settings
 from app.data.catalogue import catalogue_rows
 from app.db import SessionLocal, run_migrations
 from app.models import Check, EvidenceImmutableError
-from app.routers import admin, auth, devices, evidence, overview, reports, scans, users
-from app.services import scan_runner, scheduler
+from app.routers import (admin, auth, devices, evidence, features, overview, reports, scans, share, users)
+from app.services import remediation, scan_runner, scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("sentinelproof")
@@ -41,16 +41,20 @@ async def lifespan(_app: FastAPI):
     s = get_settings()
     run_migrations()
     seed_catalogue()
+    with SessionLocal() as db:
+        opened = remediation.backfill(db)
+        if opened:
+            log.info("created %s remediation tickets for current failures", opened)
     scan_runner.mark_interrupted_runs()
     if s.enable_scheduler:
         scheduler.start()
-    log.info("SentinelProof %s ready", __version__)
+    log.info("Varys %s ready", __version__)
     yield
     scheduler.shutdown()
 
 
 app = FastAPI(
-    title="SentinelProof API",
+    title="Varys API",
     version=__version__,
     description="Self-hosted network + server security checks with tamper-evident evidence.",
     lifespan=lifespan,
@@ -94,5 +98,5 @@ def health():
 
 
 for r in (auth.router, users.router, devices.router, scans.router, evidence.router, overview.router,
-          reports.router, admin.router):
+          reports.router, admin.router, features.router, share.router):
     app.include_router(r)

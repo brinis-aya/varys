@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Empty, ErrorBox, fmtDate, Loading } from "../components/ui";
 import { useApi } from "../hooks";
+import { useT } from "../i18n";
+import { AnchoringAndDigest, ShareLinks } from "./SettingsExtra";
 
 function Field({ k, label, values, setValues, secrets, type = "text", placeholder }) {
   const isSecret = secrets.includes(k);
@@ -243,6 +245,7 @@ function AuditLog() {
 
 export default function Settings() {
   const [tab, setTab] = useState("general");
+  const { t } = useT();
   return (
     <div className="stack">
       <div className="page-head">
@@ -253,12 +256,15 @@ export default function Settings() {
         </div>
       </div>
       <div className="tabs">
-        {[["general", "Connections & alerts"], ["schedules", "Schedules"], ["audit", "Audit log"]].map(([k, l]) => (
-          <button key={k} className={tab === k ? "active" : ""} onClick={() => setTab(k)}>{l}</button>
+        {[["general", "Connections & alerts"], ["schedules", "Schedules"], ["share", "Auditor links"],
+          ["anchoring", "Anchoring & summary"], ["audit", "Audit log"]].map(([k, l]) => (
+          <button key={k} className={tab === k ? "active" : ""} onClick={() => setTab(k)}>{t(l)}</button>
         ))}
       </div>
       {tab === "general" && <SettingsForm />}
       {tab === "schedules" && <Schedules />}
+      {tab === "share" && <ShareLinks />}
+      {tab === "anchoring" && <AnchoringAndDigest />}
       {tab === "audit" && <AuditLog />}
     </div>
   );
