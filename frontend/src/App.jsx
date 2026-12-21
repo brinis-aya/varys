@@ -37,12 +37,13 @@ export default function App() {
   const [setup, setSetup] = useState(null);
   const [error, setError] = useState(null);
   const location = useLocation();
+  const onSetupPage = location.pathname === "/setup";
 
   useEffect(() => {
     api("/api/setup/status")
       .then((s) => setSetup(s))
       .catch((e) => setError(e));
-  }, [location.pathname === "/setup"]);
+  }, [onSetupPage]);
 
   // The auditor view is public (its link is the credential) and has its own layout.
   if (location.pathname.startsWith("/share/")) {
