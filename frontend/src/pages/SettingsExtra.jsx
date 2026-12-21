@@ -120,7 +120,7 @@ export function AnchoringAndDigest() {
         <h2>{t("Organisation name")}</h2>
         <div className="form-grid">
           <label>{t("Organisation name")}<input value={values["org.name"] || ""} maxLength={120} onChange={(e) => setValues({ ...values, "org.name": e.target.value })} /></label>
-          <label>Wazuh agent version (for "Add a server")<input value={values["agents.version"] || ""} dir="ltr" onChange={(e) => setValues({ ...values, "agents.version": e.target.value })} /></label>
+          <label>Wazuh agent version (for “Add a server”)<input value={values["agents.version"] || ""} dir="ltr" onChange={(e) => setValues({ ...values, "agents.version": e.target.value })} /></label>
         </div>
         <div><button className="primary" disabled={!!busy} onClick={save}>{t("Save")}</button></div>
       </div>
