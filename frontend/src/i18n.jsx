@@ -29,7 +29,7 @@ const FR = {
   // login / setup
   "Sign in": "Se connecter", Username: "Nom d'utilisateur", Password: "Mot de passe", "Signing in…": "Connexion…",
   // dashboard
-  "Posture score": "Score de sécurité", "Open fixes": "Corrections ouvertes", "Compliance": "Conformité",
+  "Posture score": "Score de sécurité", "Open fixes": "Corrections ouvertes",
   "Most urgent failed checks": "Contrôles en échec les plus urgents", "Recent changes (drift)": "Changements récents (dérive)",
   "Latest runs": "Dernières exécutions", "Checks passed": "Contrôles réussis", "Checks failed": "Contrôles en échec",
   "Evidence records": "Enregistrements de preuve", "At risk": "À risque", "overdue": "en retard",
