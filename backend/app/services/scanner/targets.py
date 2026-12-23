@@ -54,4 +54,6 @@ def parse_port_list(ports: str) -> list[int]:
             if not 1 <= lo <= 65535:
                 raise TargetError(f"Invalid port {lo}")
             out.add(lo)
+    if not out:
+        raise TargetError("No port to scan: set SCAN_PORTS to a list such as 22,80,8000-8100")
     return sorted(out)

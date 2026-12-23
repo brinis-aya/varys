@@ -130,6 +130,12 @@ def test_port_list_ignores_blank_items():
     assert parse_port_list(" 22, ,80 - 81,") == [22, 80, 81]
 
 
+@pytest.mark.parametrize("empty", ["", "  ", ",", " , ,"])
+def test_port_list_rejects_empty(empty):
+    with pytest.raises(TargetError, match="No port"):
+        parse_port_list(empty)
+
+
 @pytest.mark.parametrize("bad", ["http", "22,abc", "80-", "-80", "20-25-30", "22;80", "80.5"])
 def test_port_list_rejects_non_numeric(bad):
     with pytest.raises(TargetError, match="is not a valid port"):
