@@ -77,6 +77,39 @@ def test_parse_target_public_allowed_when_enabled():
     assert parse_target("8.8.8.8", allow_public=True)
 
 
+def test_parse_target_normalises_input():
+    assert str(parse_target("  192.168.56.0/24\n")) == "192.168.56.0/24"
+    assert str(parse_target("192.168.56.17/24")) == "192.168.56.0/24"  # host bits are dropped
+
+
+@pytest.mark.parametrize("target", ["10.1.2.3", "172.16.0.0/24", "172.31.255.0/24", "192.168.0.0/24",
+                                    "127.0.0.1", "169.254.10.0/24"])
+def test_parse_target_accepts_local_ranges(target):
+    assert str(parse_target(target)).startswith(target)
+
+
+@pytest.mark.parametrize("bad", [None, "   ", "192.168.1", "192.168.1.256", "192.168.1.0/-1", "192.168.1.0/24/24",
+                                 "192.168.1.1-20", "192.168.1.1,192.168.1.2", "-oN /tmp/x", "1" * 44, "::1"])
+def test_parse_target_rejects_malformed(bad):
+    with pytest.raises(TargetError):
+        parse_target(bad)
+
+
+@pytest.mark.parametrize("public", ["172.15.255.255", "172.32.0.0", "192.167.255.255", "192.169.0.0", "11.0.0.0"])
+def test_parse_target_rejects_addresses_next_to_private_ranges(public):
+    with pytest.raises(TargetError, match="Only private ranges"):
+        parse_target(public)
+
+
+def test_parse_target_host_limit():
+    assert parse_target("10.0.0.0/22").num_addresses == 1024  # exactly the default limit
+    with pytest.raises(TargetError, match="2048 addresses"):
+        parse_target("10.0.0.0/21")
+    assert parse_target("10.0.0.0/21", max_hosts=2048).num_addresses == 2048
+    with pytest.raises(TargetError, match="too large"):  # allowing public ranges keeps the size limit
+        parse_target("8.0.0.0/8", allow_public=True)
+
+
 def test_port_list():
     assert parse_port_list("22,80-82, 443") == [22, 80, 81, 82, 443]
     with pytest.raises(TargetError):
