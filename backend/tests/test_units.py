@@ -116,6 +116,26 @@ def test_port_list():
         parse_port_list("0")
 
 
+def test_port_list_sorts_and_removes_duplicates():
+    assert parse_port_list("443,22,80-81,81,22") == [22, 80, 81, 443]
+
+
+def test_port_list_bounds():
+    assert parse_port_list("1,65535") == [1, 65535]
+    assert parse_port_list("80-80") == [80]
+    assert len(parse_port_list("1-65535")) == 65535
+
+
+def test_port_list_ignores_blank_items():
+    assert parse_port_list(" 22, ,80 - 81,") == [22, 80, 81]
+
+
+@pytest.mark.parametrize("bad", ["65536", "0-10", "65530-65536", "90-80", "22,70000"])
+def test_port_list_rejects_out_of_range(bad):
+    with pytest.raises(TargetError):
+        parse_port_list(bad)
+
+
 # ---------------------------------------------------------------- nmap XML
 def test_parse_nmap_xml():
     hosts = parse_nmap_xml((FIXTURES / "nmap_sample.xml").read_text())
