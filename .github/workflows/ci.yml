@@ -19,7 +19,9 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: pytest -q
       - name: Dependency audit
-        run: pip-audit -r requirements.txt
+        # CVE-2026-137940 (pillow, via reportlab): no fixed release yet, and ImageMath is never used here.
+        # Remove the exception once a fixed pillow is out.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   frontend:
     runs-on: ubuntu-latest
