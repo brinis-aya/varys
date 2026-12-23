@@ -41,15 +41,17 @@ def parse_port_list(ports: str) -> list[int]:
         part = part.strip()
         if not part:
             continue
-        if "-" in part:
-            a, b = part.split("-", 1)
-            lo, hi = int(a), int(b)
+        first, dash, last = part.partition("-")
+        try:
+            lo, hi = int(first), int(last if dash else first)
+        except ValueError:
+            raise TargetError(f"'{part}' is not a valid port or port range") from None
+        if dash:
             if not (1 <= lo <= hi <= 65535):
                 raise TargetError(f"Invalid port range {part}")
             out.update(range(lo, hi + 1))
         else:
-            p = int(part)
-            if not 1 <= p <= 65535:
-                raise TargetError(f"Invalid port {p}")
-            out.add(p)
+            if not 1 <= lo <= 65535:
+                raise TargetError(f"Invalid port {lo}")
+            out.add(lo)
     return sorted(out)
