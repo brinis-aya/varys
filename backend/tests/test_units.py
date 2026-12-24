@@ -33,6 +33,23 @@ def test_classify_port_rejects_invalid(bad):
         classify_port(bad)
 
 
+@pytest.mark.parametrize("bad", [65536, "22", 22.0, None])
+def test_classify_port_rejects_out_of_range_and_non_integers(bad):
+    with pytest.raises(ValueError, match="invalid port"):
+        classify_port(bad)
+
+
+@pytest.mark.parametrize("port,level", [(1, "info"), (65535, "info"), (25, "low"), (53, "low"), (8443, "info"),
+                                        (111, "medium"), (135, "medium"), (110, "medium"), (143, "medium")])
+def test_classify_port_bounds_defaults_and_medium_ports(port, level):
+    assert classify_port(port) == level
+
+
+@pytest.mark.parametrize("port,risky", [(2375, True), (445, True), (135, False), (80, False), (12345, False)])
+def test_is_risky_starts_at_high(port, risky):
+    assert is_risky(port) is risky
+
+
 def _by_id(results):
     return {r.check_id: r for r in results}
 
