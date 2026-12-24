@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from app.data.catalogue import NETWORK_RULES
 from app.security import hash_password, verify_password
 from app.services.evidence import GENESIS_HASH, HASHED_FIELDS, classify_drift, compute_hash
 from app.services.scanner.nmap_parser import parse_nmap_xml
@@ -79,6 +80,63 @@ def test_rules_detect_new_port():
 def test_rules_ssh_on_unapproved_host():
     res = _by_id(evaluate_rules("10.0.0.9", [{"port": 22}], previous_ports=set(), ssh_allowed_hosts={"10.0.0.5"}))
     assert res["NET-SSH-UNEXPECTED"].result == "fail"
+
+
+def _rules(ports, previous=None, allowed=()):
+    return _by_id(evaluate_rules("10.0.0.5", ports, previous_ports=previous, ssh_allowed_hosts=set(allowed)))
+
+
+@pytest.fixture
+def builtin_vulns_only(monkeypatch):
+    monkeypatch.setattr("app.services.vulns.custom_feed", lambda: [])
+
+
+def test_rules_give_one_result_per_rule_and_pass_without_open_ports():
+    res = evaluate_rules("10.0.0.5", [], previous_ports=None, ssh_allowed_hosts=set())
+    assert [r.check_id for r in res] == [r["check_id"] for r in NETWORK_RULES]
+    assert {r.result for r in res} == {"pass"}
+
+
+def test_rules_report_only_the_ports_that_matched():
+    res = _rules([{"port": 445}, {"port": 443}, {"port": 3306, "protocol": "tcp", "service": "mysql"}])
+    assert (res["NET-SMB"].result, res["NET-SMB"].observed) == ("fail", "open: 445/tcp")
+    assert res["NET-SMB"].expected == "closed: 445, 139"
+    assert res["NET-DATABASE"].observed == "open: 3306/tcp mysql"
+
+
+def test_rules_new_ports_empty_previous_scan_is_not_a_first_scan():
+    ports = [{"port": 443}, {"port": 80}]
+    assert _rules(ports, previous=None)["NET-NEW-PORTS"].result == "pass"
+    res = _rules(ports, previous=set())["NET-NEW-PORTS"]
+    assert res.result == "fail"
+    assert res.observed == "new: [80, 443]; closed since last scan: none"
+
+
+def test_rules_closed_port_is_reported_but_passes():
+    res = _rules([{"port": 443}], previous={80, 443})["NET-NEW-PORTS"]
+    assert res.result == "pass"
+    assert res.observed == "new: none; closed since last scan: [80]"
+
+
+def test_rules_ssh_observed_and_expected_text():
+    closed = _rules([{"port": 443}])["NET-SSH-UNEXPECTED"]
+    assert (closed.result, closed.observed) == ("pass", "22/tcp closed")
+    assert closed.expected == "SSH only on: no host approved"
+    approved = _rules([{"port": 22}], allowed=["10.0.0.9", "10.0.0.5"])["NET-SSH-UNEXPECTED"]
+    assert (approved.result, approved.observed) == ("pass", "22/tcp open (host approved)")
+    assert approved.expected == "SSH only on: 10.0.0.5, 10.0.0.9"
+
+
+def test_rules_known_vulnerable_version(builtin_vulns_only):
+    res = _rules([{"port": 21, "product": "vsftpd", "version": "2.3.4"}])["NET-KNOWN-VULN"]
+    assert res.result == "fail"
+    assert res.observed == "21/tcp vsftpd 2.3.4: CVE-2011-2523 (critical)"
+
+
+def test_rules_patched_version_passes(builtin_vulns_only):
+    res = _rules([{"port": 21, "product": "vsftpd", "version": "3.0.5"}, {"port": 443}])["NET-KNOWN-VULN"]
+    assert res.result == "pass"
+    assert res.observed.startswith("1 service version(s) checked")
 
 
 # ---------------------------------------------------------------- targets
