@@ -1,6 +1,7 @@
 """Unit tests: port risk, targets, nmap parsing, hashing, drift, passwords."""
 from __future__ import annotations
 
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -237,6 +238,55 @@ def test_parse_nmap_xml():
     assert {p.port for p in bad.ports} == {22, 23}
     assert next(p for p in bad.ports if p.port == 23).service == "telnet"
     assert hosts[0].hostname == "linux-good.lab"
+
+
+def _parse_host(body, status='<status state="up" reason="syn-ack"/>'):
+    return parse_nmap_xml(f"<nmaprun><host>{status}{body}</host></nmaprun>")
+
+
+IPV4 = '<address addr="10.0.0.5" addrtype="ipv4"/>'
+
+
+@pytest.mark.parametrize("empty", ["", " \n", "<nmaprun/>"])
+def test_parse_nmap_xml_without_hosts(empty):
+    assert parse_nmap_xml(empty) == []
+
+
+def test_parse_nmap_xml_truncated_output_is_an_error():
+    with pytest.raises(ET.ParseError):  # an interrupted scan must not look like an empty network
+        parse_nmap_xml("<nmaprun><host>")
+
+
+def test_parse_nmap_xml_skips_hosts_without_ipv4():
+    assert _parse_host('<address addr="fe80::1" addrtype="ipv6"/>') == []
+
+
+def test_parse_nmap_xml_minimal_host():
+    [host] = _parse_host(IPV4, status="")
+    assert (host.ip, host.status, host.reason) == ("10.0.0.5", "up", None)
+    assert (host.mac, host.vendor, host.hostname, host.os, host.ports) == (None, None, None, None, [])
+
+
+def test_parse_nmap_xml_keeps_only_open_ports():
+    states = ["open", "closed", "filtered", "open|filtered"]
+    ports = "".join(f'<port protocol="tcp" portid="{i}"><state state="{st}"/></port>' for i, st in enumerate(states, 1))
+    [host] = _parse_host(f'{IPV4}<ports>{ports}<port protocol="tcp" portid="9"/></ports>')
+    assert [p.port for p in host.ports] == [1]
+    assert (host.ports[0].service, host.ports[0].product, host.ports[0].version) == (None, None, None)
+
+
+def test_parse_nmap_xml_service_details_and_reason():
+    host = parse_nmap_xml((FIXTURES / "nmap_sample.xml").read_text())[0]
+    ssh = host.ports[0]
+    assert (ssh.port, ssh.protocol, ssh.service, ssh.product, ssh.version) == (22, "tcp", "ssh", "OpenSSH", "8.9p1")
+    assert host.reason == "arp-response"
+
+
+def test_parse_nmap_xml_os_match_wins_over_service_os():
+    ports = ('<ports><port protocol="tcp" portid="22"><state state="open"/>'
+             '<service name="ssh" ostype="Linux"/></port></ports>')
+    assert _parse_host(IPV4 + ports)[0].os == "Linux"
+    assert _parse_host(IPV4 + ports + '<os><osmatch name="Linux 5.4"/></os>')[0].os == "Linux 5.4"
 
 
 def test_nat_phantoms_dropped():
