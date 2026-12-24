@@ -50,6 +50,11 @@ def test_is_risky_starts_at_high(port, risky):
     assert is_risky(port) is risky
 
 
+def test_ssh_port_is_low_risk_on_its_own():
+    # Whether the host is approved is decided by NET-SSH-UNEXPECTED, not by the port number.
+    assert classify_port(22) == "low"
+
+
 def _by_id(results):
     return {r.check_id: r for r in results}
 

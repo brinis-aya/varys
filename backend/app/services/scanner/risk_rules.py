@@ -10,6 +10,8 @@ SEVERITY_ORDER = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
 # Port -> (risk level, reason). Used for the port table in the UI and in tests (section 8.2).
 PORT_RISK: dict[int, tuple[str, str]] = {}
 for _rule in NETWORK_RULES:
+    if _rule.get("special"):
+        continue  # depends on the host (SSH allow-list), not on the port alone
     for _p in _rule["ports"]:
         PORT_RISK.setdefault(_p, (_rule["severity"], _rule["title"]))
 PORT_RISK.setdefault(22, ("low", "SSH: secure if hardened, flagged on unapproved hosts"))
