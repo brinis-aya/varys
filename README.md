@@ -48,6 +48,27 @@ The first build takes a few minutes. No `.env` file is needed. Then:
 2. Create the admin account.
 3. Enter your network range (e.g. `192.168.1.0/24`) and start the first scan.
 
+### Everyday commands
+
+| To | Run |
+|---|---|
+| see what is running | `docker compose ps` |
+| read the backend log | `docker compose logs backend --tail 50` |
+| stop, keeping all data | `docker compose down` |
+| update | `git pull`, then `docker compose up -d --build` |
+
+If you started with a profile, add it to these commands too (`docker compose --profile demo down`).
+
+`docker compose down -v` also deletes the volumes: accounts, settings and **every evidence record**.
+Export what you need first.
+
+If the start fails because something is already in use, copy `.env.example` to `.env`, change the
+value and start again:
+
+- port 8443 or 8080: `HTTPS_PORT` or `HTTP_PORT` (8080 only redirects to HTTPS);
+- network `10.66.0.0/24`, which is created even without the demo profile: `LAB_PREFIX`
+  (e.g. `10.67.0`; the demo range to scan is then `10.67.0.0/24`).
+
 ### Try it without a lab (demo profile)
 
 ```bash
@@ -110,7 +131,8 @@ Everything is optional; copy `.env.example` to `.env` to change defaults. Main s
 | `ANTHROPIC_API_KEY`, `AI_MODEL` | empty, `claude-opus-5-5` | AI report with Claude (needs API credits) |
 | `OLLAMA_URL`, `OLLAMA_MODEL` | empty, `qwen2.5:3b` | **free local AI** for reports (`--profile ai`); used when Claude is not set or fails. Without either, a deterministic summary is used |
 | `SMTP_*`, `TELEGRAM_*` | empty | alert defaults, also editable in the UI |
-| `HTTPS_PORT`, `SERVER_NAME` | 8443, localhost | frontend |
+| `HTTPS_PORT`, `HTTP_PORT`, `SERVER_NAME` | 8443, 8080, localhost | frontend; the HTTP port only redirects to HTTPS |
+| `LAB_PREFIX` | 10.66.0 | first three bytes of the isolated lab/demo network |
 
 To use your own TLS certificate, put `server.crt` and `server.key` into the `sp-certs` volume.
 
