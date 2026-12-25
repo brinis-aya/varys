@@ -33,15 +33,20 @@ use it only on an isolated lab VM.
 
 ## Quick start
 
-Requirements: Docker with Compose v2 (Docker Desktop on Windows/macOS, Docker Engine on Linux).
+Requirements: Git, and Docker with Compose 2.24 or newer (`docker compose version`): Docker Desktop
+on Windows/macOS, Docker Engine on Linux.
 
 ```bash
-git clone https://github.com/brinis-aya/varys.git && cd varys
+git clone https://github.com/brinis-aya/varys.git
+cd varys
 docker compose up -d --build
 ```
 
-Open **https://localhost:8443** (accept the self-signed certificate), create the admin
-account, enter your network range (e.g. `192.168.1.0/24`) and the first scan starts.
+The first build takes a few minutes. No `.env` file is needed. Then:
+
+1. Open **https://localhost:8443** and accept the self-signed certificate warning.
+2. Create the admin account.
+3. Enter your network range (e.g. `192.168.1.0/24`) and start the first scan.
 
 ### Try it without a lab (demo profile)
 
