@@ -1,5 +1,7 @@
 # Varys
 
+[![CI](https://github.com/brinis-aya/varys/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/brinis-aya/varys/actions/workflows/ci.yml)
+
 *(code name: SentinelProof — internal identifiers such as the Docker project, database and Wazuh policy ids keep that name.)*
 
 **Self-hosted security monitoring for small organisations.** Varys scans the
@@ -190,7 +192,7 @@ Mock Wazuh for development, from the repository root with the backend environmen
 ## Repository layout
 
 ```
-sentinelproof/
+varys/
   backend/      FastAPI app, scanner, Wazuh client, evidence, tests, Alembic migrations
   frontend/     React app (Vite) + nginx HTTPS config
   wazuh/        Varys SCA policies, agent.conf, Wazuh deployment guide
@@ -212,7 +214,7 @@ sentinelproof/
 One branch per task (`feature/f6-evidence-collector`), small commits, every merge to
 `main` through a pull request reviewed by the partner. API changes are agreed in
 `docs/api.md` first. CI (`.github/workflows/ci.yml`) runs the backend tests, the frontend
-build, `pip-audit` and `npm audit`.
+lint and build, `pip-audit`, `npm audit` and the Docker image build.
 
 ## License
 

@@ -10,8 +10,8 @@ Time needed: about 30–45 minutes the first time (mostly downloads).
 
 ## 1. Accept the invitation
 
-Aya invites you to the private repository `brinis-aya/sentinelproof`.
-Open the e-mail from GitHub (or https://github.com/brinis-aya/sentinelproof/invitations) and click **Accept**.
+Aya invites you to the repository `brinis-aya/varys`.
+Open the e-mail from GitHub (or https://github.com/brinis-aya/varys/invitations) and click **Accept**.
 
 ## 2. Install the tools (once)
 
@@ -22,14 +22,14 @@ Open the e-mail from GitHub (or https://github.com/brinis-aya/sentinelproof/invi
 
 ## 3. Get the code
 
-In GitHub Desktop: **File → Clone repository → brinis-aya/sentinelproof**.
-Choose a folder **outside OneDrive** (for example `C:\Users\YOU\Projects\sentinelproof`):
+In GitHub Desktop: **File → Clone repository → brinis-aya/varys**.
+Choose a folder **outside OneDrive** (for example `C:\Users\YOU\Projects\varys`):
 OneDrive locks files while Docker builds.
 
 Or with a terminal:
 ```bash
-git clone https://github.com/brinis-aya/sentinelproof.git
-cd sentinelproof
+git clone https://github.com/brinis-aya/varys.git
+cd varys
 ```
 
 ## 4. Create your settings file
@@ -40,7 +40,7 @@ You can leave everything empty: the app works with safe defaults.
 
 ## 5. Start the app
 
-Open a terminal in the `sentinelproof` folder (in GitHub Desktop: **Repository → Open in Command Prompt**) and run:
+Open a terminal in the `varys` folder (in GitHub Desktop: **Repository → Open in Command Prompt**) and run:
 
 ```bash
 docker compose --profile demo up -d --build

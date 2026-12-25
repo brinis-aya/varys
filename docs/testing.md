@@ -12,7 +12,7 @@
 | Scenario | the 7 lab scenarios | `lab/README.md` | manual + screenshots |
 | Security review | section 11 | `docs/security-checklist.md` | signed off by both |
 
-Run everything: `cd backend && pytest -q` (72 tests). PostgreSQL: start
+Run everything: `cd backend && pytest -q`. PostgreSQL: start
 `docker compose --profile postgres up -d postgres`, then
 `TEST_DATABASE_URL=postgresql+psycopg://... pytest -q`.
 
