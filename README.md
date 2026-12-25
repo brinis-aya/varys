@@ -163,10 +163,11 @@ Backend (Python 3.12+):
 
 ```bash
 cd backend
-python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+python -m venv .venv
+. .venv/bin/activate                              # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-uvicorn app.main:app --reload                     # http://localhost:8000/docs
 pytest -q
+uvicorn app.main:app --reload                     # http://localhost:8000/docs, runs until Ctrl+C
 ```
 
 nmap is optional in development: without it a slower Python TCP-connect scanner is used.
@@ -175,11 +176,13 @@ Frontend (Node 20+):
 
 ```bash
 cd frontend
-npm install
+npm ci
+npm run lint
 npm run dev                                       # http://localhost:5173, proxies /api to :8000
 ```
 
-Mock Wazuh for development: `pip install fastapi uvicorn && uvicorn app:app --port 55000 --app-dir lab/mock-wazuh`.
+Mock Wazuh for development, from the repository root with the backend environment active:
+`uvicorn app:app --port 55000 --app-dir lab/mock-wazuh`.
 
 > Tip for OneDrive/Dropbox folders: keep `.venv` and `node_modules` outside the synced folder;
 > sync clients lock files during installs.
