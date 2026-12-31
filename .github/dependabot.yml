@@ -31,3 +31,29 @@ updates:
       minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+      - /lab/mock-wazuh
+      - /lab/demo-targets
+    schedule:
+      interval: weekly
+    ignore:
+      # CI tests run on Python 3.12 and Node 22: change those versions by hand, in both places.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Built here, not published on a registry.
+      - dependency-name: "sentinelproof/*"
+      # A new PostgreSQL major cannot open the existing data volume: it needs a dump and restore.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
