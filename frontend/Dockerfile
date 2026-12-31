@@ -9,7 +9,7 @@ COPY src ./src
 RUN npm run build
 
 # --- serve it with nginx over HTTPS, proxy /api to the backend -----------------
-FROM nginx:1.27-alpine
+FROM nginx:1.31-alpine
 RUN apk add --no-cache openssl
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY nginx/40-selfsigned-cert.sh /docker-entrypoint.d/40-selfsigned-cert.sh
