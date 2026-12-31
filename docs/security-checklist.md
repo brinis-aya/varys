@@ -17,7 +17,7 @@ Review before every milestone. "Where" points to the code or configuration that 
 | [x] | HTTPS for the demo | nginx TLS 1.2/1.3, self-signed cert generated on first start, HTTP → HTTPS redirect, HSTS | `frontend/nginx/` |
 | [x] | CORS limited to our own frontend | `CORS_ORIGINS` (default `https://localhost:8443`); same origin through nginx anyway | `app/main.py` |
 | [x] | Login attempts limited | 5 failures per (IP, username) per 15 min → 429 + `Retry-After`; constant-time path for unknown users | `app/security.py` · test `test_login_throttled_after_failures` |
-| [x] | Dependencies checked | `pip-audit` and `npm audit` in CI | `.github/workflows/ci.yml` |
+| [x] | Dependencies checked | `pip-audit` and `npm audit` in CI; weekly Dependabot update pull requests | `.github/workflows/ci.yml`, `.github/dependabot.yml` |
 | [x] | Containers without unnecessary privileges | backend runs as uid 10001, `cap_drop: ALL` + only `NET_RAW`/`NET_ADMIN` (file caps on nmap only); API port not published | `backend/Dockerfile`, `docker-compose.yml` |
 | [x] | Error messages do not reveal internals | global handler returns "Internal server error", details only in server logs; scan errors store the message, not the trace | `app/main.py` · test `test_errors_do_not_leak_internals` |
 | [x] | README states scanning only on authorised networks | "Legal and ethical use" section + UI notices + private-range guard | `README.md` |

@@ -205,6 +205,7 @@ varys/
 
 - [Architecture](docs/architecture.md) · [Evidence format and data model](docs/evidence-format.md)
 - [API](docs/api.md) · [Check catalogue](docs/check-catalogue.md)
+- [Security policy](SECURITY.md): how to report a vulnerability
 - [Security checklist (section 11)](docs/security-checklist.md) · [Testing (section 12)](docs/testing.md)
 - [Partner setup guide](docs/partner-setup.md) · [Defense Q&A](docs/defense-qa.md) · [Glossary](docs/glossary.md) · [Thesis kit](docs/thesis-kit.md) · [Screenshots](docs/screenshots/)
 - [Lab and scenarios](lab/README.md) · [Docker lab](lab/docker-lab/README.md) · [Lab results](docs/lab-results.md) · [Wazuh](wazuh/README.md) · [Demo script](docs/demo-script.md)
@@ -215,6 +216,7 @@ One branch per task (`feature/f6-evidence-collector`), small commits, every merg
 `main` through a pull request reviewed by the partner. API changes are agreed in
 `docs/api.md` first. CI (`.github/workflows/ci.yml`) runs the backend tests, the frontend
 lint and build, `pip-audit`, `npm audit` and the Docker image build.
+Dependabot opens weekly update pull requests (`.github/dependabot.yml`).
 
 ## License
 
