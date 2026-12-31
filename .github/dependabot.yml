@@ -1,0 +1,33 @@
+# Weekly update pull requests. CI must be green before merging one.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    # requirements.txt gives minimum versions: only touch it when the new release is outside the range.
+    versioning-strategy: increase-if-necessary
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      # These must move to a new major version together.
+      react:
+        patterns: ["react", "react-dom"]
+      vite:
+        patterns: ["vite", "@vitejs/*"]
+      eslint:
+        patterns: ["eslint", "@eslint/*", "eslint-plugin-*"]
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
